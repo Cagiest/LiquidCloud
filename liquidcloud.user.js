@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.6
+// @version      8.7
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -1466,6 +1466,7 @@
 
         /* flatten the wrappers so their children become grid items of .sound__body */
         body:not(.sc-tiles) .soundList__item .sound__content,
+        body:not(.sc-tiles) .soundList__item .visualSound__wrapper,
         body:not(.sc-tiles) .soundList__item .sound__header,
         body:not(.sc-tiles) .soundList__item .sound__footer,
         body:not(.sc-tiles) .soundList__item .sound__soundActions,
@@ -2505,6 +2506,22 @@
 
         /* --- discography tiles: cover on top, name, then year ---
                li.soundList__item > (.userStreamItem >) .sound > .sound__body = [ .sound__artwork , .sound__content ] */
+        /* Tracks with a "visual" (a banner the artist uploaded) come as .sound.visualSound, whose title sits in
+           .visualSound__wrapper instead of .sound__content, with the banner, a progress line and a comment box.
+           In lists and tiles they get the same card as every other track. */
+        .soundList__item .visualSound .visuals,
+        .soundList__item .visualSound .visualSound__progress,
+        .soundList__item .visualSound .commentForm {
+            display: none !important;
+        }
+        .soundList__item .sound.visualSound {
+            height: auto !important;
+            min-height: 0 !important;
+        }
+        .soundList__item .visualSound .soundTitle.m-visualSound * {
+            text-shadow: none !important;
+        }
+
         body.sc-artist .l-user-main {
             padding: 0 24px !important;
             border: none !important;
@@ -2534,6 +2551,7 @@
         body.sc-tiles .soundList__item .sound,
         body.sc-tiles .soundList__item .sound__body,
         body.sc-tiles .soundList__item .sound__content,
+        body.sc-tiles .soundList__item .visualSound__wrapper,
         body.sc-tiles .soundList__item .sound__header,
         body.sc-tiles .soundList__item .soundTitle,
         body.sc-tiles .soundList__item .soundTitle__titleContainer,
