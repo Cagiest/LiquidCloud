@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.9
+// @version      8.10
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -6414,6 +6414,14 @@
     const oauthToken = () => (document.cookie.match(/(?:^|; )oauth_token=([^;]+)/) || [])[1] || null;
 
     // path may also be a full next_href from a previous page of results
+    // SoundCloud's own requests say which browser session they come from (its anti-bot service's id, the
+    // "datadome" cookie); without it, changes (and sometimes reads) are refused with 403
+    const sessionHeaders = (headers) => {
+        const session = (document.cookie.match(/(?:^|;\s*)datadome=([^;]+)/) || [])[1];
+        if (session) headers['x-datadome-clientid'] = decodeURIComponent(session);
+        return headers;
+    };
+
     const api = async (path) => {
         const hydration = pageHydration();
         const client = Array.isArray(hydration) && hydration.find(item => item && item.hydratable === 'apiClient' && item.data);
@@ -6422,7 +6430,7 @@
         if (url.origin !== 'https://api-v2.soundcloud.com') throw new Error('unexpected api host');
         if (!url.searchParams.has('client_id')) url.searchParams.set('client_id', client.data.id);
         const token = oauthToken(); // needed for your own library and private playlists
-        const res = await fetch(url, token ? { headers: { Authorization: `OAuth ${token}` } } : {});
+        const res = await fetch(url, { headers: sessionHeaders(token ? { Authorization: `OAuth ${token}` } : {}) });
         if (!res.ok) throw new Error(`api ${res.status}`);
         return res.json();
     };
@@ -9398,9 +9406,10 @@
         const client = Array.isArray(hydration) && hydration.find(item => item && item.hydratable === 'apiClient' && item.data);
         const token = oauthToken();
         if (!client || !token) throw new Error('You need to be signed in to SoundCloud.');
+        const headers = sessionHeaders({ Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' });
         const res = await fetch(`https://api-v2.soundcloud.com${path}?client_id=${client.data.id}`, {
             method,
-            headers: { Authorization: `OAuth ${token}`, 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify(body)
         });
         if (!res.ok) {
