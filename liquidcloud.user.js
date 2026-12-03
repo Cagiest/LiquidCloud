@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.8
+// @version      8.9
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -3357,6 +3357,150 @@
 
         /* tabs with nothing behind them (set by updateArtistPage) */
         .profileTabs .g-tabs-item.sc-tab-empty {
+            display: none !important;
+        }
+
+        /* 13b. SoundCloud's own playlists (/discover/sets/...: "Your Playback", "Made for you", genre charts) use
+           another header: no .soundTitle, the cover in a plain div, title and "Made for ..." in
+           .fullHero__titleText. Laid out on the same grid as other playlists. */
+        .systemPlaylistHero .fullHero__foreground::before {
+            content: 'Playlist';
+        }
+
+        .systemPlaylistHero .fullHero__artwork > div {
+            position: absolute !important;
+            left: 0 !important;
+            bottom: 0 !important;
+            width: var(--sc-hero-art) !important;
+            height: var(--sc-hero-art) !important;
+            border-radius: 8px !important;
+            overflow: hidden !important;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5) !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleText,
+        .systemPlaylistHero .fullHero__titleText > div,
+        .systemPlaylistHero div.fullHero__titleTextLine,
+        .systemPlaylistHero div.fullHero__titleTextLine > div {
+            display: contents !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineBig {
+            grid-column: 3 / -1;
+            grid-row: 2;
+            display: block !important;
+            margin: 4px 0 10px 0 !important;
+            padding: 0 !important;
+            min-width: 0 !important;
+            background: transparent !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineBig,
+        .systemPlaylistHero .fullHero__titleTextLineBig .fullHero__titleTextTitle,
+        .systemPlaylistHero .fullHero__titleTextText {
+            display: inline !important;
+            font-size: clamp(40px, 4.6vw, 72px) !important;
+            font-weight: 800 !important;
+            line-height: 1.05 !important;
+            letter-spacing: -0.04em !important;
+            color: #ffffff !important;
+            background: transparent !important;
+            padding: 0 !important;
+            overflow-wrap: anywhere !important;
+            white-space: normal !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineBig {
+            display: block !important;
+        }
+
+        /* the "Private" tag and anything else beside the title stays small */
+        .systemPlaylistHero .fullHero__titleTextLineBig > :not(.fullHero__titleTextTitle),
+        .systemPlaylistHero .fullHero__titleTextTitle > :not(.fullHero__titleTextText) {
+            display: inline-block !important;
+            font-size: 11px !important;
+            letter-spacing: 0.05em !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+            margin-left: 12px !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineBig::before,
+        .systemPlaylistHero .fullHero__titleTextLineBig::after,
+        .systemPlaylistHero .fullHero__titleTextLineSmall::before,
+        .systemPlaylistHero .fullHero__titleTextLineSmall::after {
+            display: none !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineSmall {
+            grid-column: 3;
+            grid-row: 3;
+            align-self: center !important;
+            display: flex !important;
+            align-items: center !important;
+            gap: 4px !important;
+            height: 24px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            white-space: nowrap !important;
+            background: transparent !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineSmall,
+        .systemPlaylistHero .fullHero__titleTextLineSmall * {
+            font-size: 13px !important;
+            font-weight: 600 !important;
+            line-height: 24px !important;
+            color: var(--sc-accent) !important;
+            text-decoration: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleTextLineSmall a:hover {
+            text-decoration: underline !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleButton {
+            grid-column: 1;
+            grid-row: 4;
+            align-self: end;
+            justify-self: start;
+            position: static !important;
+            float: none !important;
+            width: 56px !important;
+            height: 56px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleButton .sc-button-play {
+            width: 56px !important;
+            height: 56px !important;
+            min-width: 56px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            border: none !important;
+            border-radius: 50% !important;
+            background: var(--sc-accent) !important;
+            color: #ffffff !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: transform 0.1s ease !important;
+        }
+
+        .systemPlaylistHero .fullHero__titleButton .sc-button-play:hover {
+            transform: scale(1.06);
+        }
+
+        .systemPlaylistHero .fullHero__titleButton svg {
+            width: 26px !important;
+            height: 26px !important;
+        }
+
+        /* no "updated" date here: no stray dot either */
+        .systemPlaylistHero .fullHero__info:not(:has(*)) {
             display: none !important;
         }
 
