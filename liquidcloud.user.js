@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.7
+// @version      8.8
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -5786,6 +5786,11 @@
             box-shadow: inset 0 -3px 0 var(--sc-accent);
         }
 
+        .listenDetails__trackList li.sc-removing {
+            opacity: 0.4;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
         .listenDetails__trackList.sc-reorder-busy {
             pointer-events: none;
             opacity: 0.7;
@@ -9389,6 +9394,91 @@
         refreshReorderBar();
     };
 
+    /* ---------- Remove a track from your own playlist (its "..." menu) ----------
+       Sends the same request as SoundCloud's "Edit playlist > Tracks" screen: the playlist's full list of
+       track ids, minus the one removed. Safety as in Save order: the list is re-read from SoundCloud first,
+       and if SoundCloud's answer doesn't have exactly one track fewer, the old list is put back. */
+    const ownPlaylistData = () => {
+        const data = playlistCache.get(currentPath());
+        const me = meData();
+        return data && typeof data.then !== 'function' && me && data.playlist.user_id === me.id ? data : null;
+    };
+
+    const removeFromPlaylist = async (li) => {
+        const data = ownPlaylistData();
+        const list = reorderList();
+        if (!data || !list || !li.isConnected) return;
+        if (reorder.on || reorder.saving) { showToast('Finish reordering first.', true); return; }
+        const path = rowTrackPath(li);
+        const id = data.ids.get(path);
+        const name = (li.querySelector('.trackItem__trackTitle') || {}).textContent || 'this track';
+        if (!id) { showToast('This row could not be matched to a track, so nothing was changed. Reload and try again.', true); return; }
+        if (!window.confirm(`Remove "${name.trim()}" from this playlist?`)) return;
+        li.classList.add('sc-removing');
+        try {
+            const fresh = await api(`/playlists/${data.playlist.id}`);
+            const before = (fresh.tracks || []).map(t => t.id);
+            if (!before.length || before.length !== fresh.track_count) throw new Error('Could not read the full track list, so nothing was changed.');
+            // the row's own position when it matches (the same track can be in a playlist twice)
+            const rows = [...list.querySelectorAll('li')].filter(row => row.querySelector('.trackItem'));
+            let at = rows.indexOf(li);
+            if (before[at] !== id) at = before.indexOf(id);
+            if (at < 0) throw new Error('That track is no longer in this playlist. Reload the page.');
+            const after = before.slice(0, at).concat(before.slice(at + 1));
+
+            await putWithRetry(`/playlists/${data.playlist.id}`, { playlist: { tracks: after } });
+            await new Promise(resolve => setTimeout(resolve, 800));
+            const check = await api(`/playlists/${data.playlist.id}`);
+            const savedIds = (check.tracks || []).map(t => t.id);
+            if (savedIds.length !== after.length) {
+                await new Promise(resolve => setTimeout(resolve, 3500));
+                await putWithRetry(`/playlists/${data.playlist.id}`, { playlist: { tracks: before } });
+                throw new Error('SoundCloud came back with a different number of tracks, so the playlist was put back as it was.');
+            }
+            li.remove();
+            renumberRows(list);
+            showToast('Removed from playlist');
+        } catch (e) {
+            li.classList.remove('sc-removing');
+            showToast(e.captcha
+                ? 'SoundCloud wants to check you are human before it accepts changes. Like or add a track once using its own buttons, then try again.'
+                : String((e && e.message) || e), true);
+        }
+    };
+
+    // adds "Remove from playlist" to a row's "..." menu, on playlists you own
+    const setupRemoveFromPlaylist = () => {
+        if (document.body.dataset.scRemoveItem) return;
+        document.body.dataset.scRemoveItem = '1';
+        document.addEventListener('click', (e) => {
+            const more = e.target.closest && e.target.closest('.sc-button-more');
+            const li = more && more.closest(`${PAGE} .listenDetails__trackList li`);
+            if (!li || !ownPlaylistData()) return;
+            // SoundCloud builds the menu just after the click, at the end of the page
+            let tries = 0;
+            const attach = () => {
+                const menuId = more.getAttribute('aria-owns');
+                const menu = menuId && document.getElementById(menuId);
+                const group = menu && [...menu.querySelectorAll('.moreActions__group')].pop();
+                if (!group) { if (++tries < 20) setTimeout(attach, 50); return; }
+                if (group.querySelector('.sc-remove-from-playlist')) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'sc-remove-from-playlist sc-button moreActions__button sc-button-medium sc-button-tertiary';
+                button.title = button.ariaLabel = 'Remove from playlist';
+                button.innerHTML = '<div><svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 1.5h4V3h4v1.5H2V3h4V1.5zM3.5 5.5H5l.6 8h4.8l.6-8h1.5l-.7 9.5H4.2l-.7-9.5z" fill="currentColor"/></svg></div><span class="sc-button-label">Remove from playlist</span>';
+                button.addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (more.isConnected && more.getAttribute('aria-owns') === menuId && document.getElementById(menuId)) more.click(); // close the menu
+                    removeFromPlaylist(li);
+                });
+                group.appendChild(button);
+            };
+            setTimeout(attach, 0);
+        }, true);
+    };
+
     // A click on a track row plays that track. On the row that is already playing, SoundCloud treats a
     // click anywhere on it as "pause"; only the actual play / pause button (or Space) should do that.
     const setupPauseGuard = () => {
@@ -10458,6 +10548,7 @@
         setupBarZone();
         setupPauseGuard();
         setupTrackReorder();
+        setupRemoveFromPlaylist();
         resetScrollOnNavigate();
         setupVolume();
         setupShelfArrows();
