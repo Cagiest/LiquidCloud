@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.10
+// @version      8.11
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8915,12 +8915,27 @@
         }));
     };
 
+    // lines that stop being sung (they ended, the next one began, or a seek) may stop mid-bounce: they ease
+    // back down over 0.3 s and end with every letter at rest
+    const lyricSettle = { lines: null, was: [], since: new Map() };
+
     const animateLyricWords = (now) => {
         requestAnimationFrame(animateLyricWords);
         const dt = Math.min(0.1, (now - lyricFrameAt) / 1000) || 0;
         lyricFrameAt = now;
-        const active = lyrics.activeNow;
-        if (!lyrics.lines || !lyrics.synced || !active || !active.length) return;
+        const active = (lyrics.lines && lyrics.synced && lyrics.activeNow) || [];
+        if (lyricSettle.lines !== lyrics.lines) { lyricSettle.lines = lyrics.lines; lyricSettle.was = []; lyricSettle.since.clear(); }
+        lyricSettle.was.forEach((i) => { if (!active.includes(i)) lyricSettle.since.set(i, now); });
+        active.forEach((i) => lyricSettle.since.delete(i));
+        lyricSettle.was = active.slice();
+        // [line, f]: f is 1 while sung, easing to 0 while settling
+        const moving = active.map((i) => [i, 1]);
+        lyricSettle.since.forEach((since, i) => {
+            const k = Math.min(1, (now - since) / 300);
+            moving.push([i, 1 - easeOut(k)]);
+            if (k >= 1) lyricSettle.since.delete(i);
+        });
+        if (!lyrics.lines || !lyrics.synced || !moving.length) return;
         const np = nowPlaying();
         if (!np) return;
 
@@ -8937,7 +8952,7 @@
             if (!scroll) return;
             fitLyricLetters(scroll);
             const els = scroll.querySelectorAll('.sc-ly-line');
-            active.forEach((i) => {
+            moving.forEach(([i, f]) => {
                 const el = els[i];
                 const words = lyrics.lines[i] && lyrics.lines[i].words;
                 if (!el || !el._words || !words) return;
@@ -8959,7 +8974,7 @@
                         if (time < word.t) { s = 0.965; y = 0.6; g = 0; }
                         else if (since <= 0) { const k = easeOut(p); s = 0.965 + 0.075 * k; y = 0.6 - 3.2 * k; g = 0.25 + 0.75 * k; }
                         else { const back = easeOut(Math.min(1, since / (0.7 * stretch))); s = 1.04 - 0.04 * back; y = -2.6 + 2.6 * back; g = 1 - 0.8 * back; }
-                        wordScale = 1 + (s - 1) * height; wordLift = y * height; wordGlow = g;
+                        wordScale = 1 + (s - 1) * height * f; wordLift = y * height * f; wordGlow = g;
                     }
                     const wordKey = `${Math.round(wordScale * 1000)}|${Math.round(wordLift * 50)}`;
                     if (entry.shown !== wordKey) {
@@ -8976,10 +8991,10 @@
                         if (!byWord) {
                             const u = (time - (start + share / 2)) / half;
                             const bump = Math.abs(u) >= 1 ? 0 : (1 + Math.cos(Math.PI * u)) / 2;
-                            scale = 1 + 0.06 * bump * height;
-                            lift = -3.4 * bump * height;
+                            scale = 1 + 0.06 * bump * height * f;
+                            lift = -3.4 * bump * height * f;
                             // sung letters keep a soft glow; the one under the sweep glows brightest
-                            glow = Math.max(bump, progress >= 1 ? 0.3 : progress * 0.3);
+                            glow = Math.max(bump * f, progress >= 1 ? 0.3 : progress * 0.3);
                         }
                         const key = `${Math.round(progress * 100)}|${Math.round(scale * 1000)}|${Math.round(lift * 50)}|${Math.round(glow * 100)}`;
                         if (letter.shown === key) return;
