@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.12
+// @version      8.13
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -5644,44 +5644,11 @@
             color: #ffffff;
         }
 
-        .sc-set-tabs {
-            display: flex;
-            gap: 4px;
-            margin-bottom: 16px;
-            padding: 3px;
-            border-radius: 10px;
-            background: rgba(255, 255, 255, 0.08);
-        }
 
-        .sc-set-tabs button {
-            flex: 1 1 auto;
-            padding: 6px 4px;
-            border: none;
-            border-radius: 8px;
-            background: transparent;
-            color: #e6e6e6;
-            font-size: 12px;
-            white-space: nowrap;
-            cursor: pointer;
-        }
 
-        .sc-set-tabs button:hover {
-            background: rgba(255, 255, 255, 0.08);
-        }
 
-        .sc-set-tabs button.sc-on {
-            background: var(--sc-accent);
-            color: #ffffff;
-        }
 
-        .sc-set-pane {
-            display: none;
-            min-height: 250px;
-        }
 
-        .sc-set-pane.sc-on {
-            display: block;
-        }
 
         /* 25. Dialogs (import notice, create playlist) */
         .sc-dialog-backdrop {
@@ -6132,14 +6099,441 @@
             width: 440px;
         }
 
-        .sc-set-tabs {
-            flex-wrap: wrap;
+
+
+        /* 34b. Settings pages (see buildLyfSettings): a header with Back, then grouped boxes of rows, like iOS */
+        #sc-settings {
+            width: 420px;
+            padding: 0 !important;
+            overscroll-behavior: contain;
         }
 
-        .sc-set-note {
-            margin: -4px 0 14px 0;
+        #sc-settings.sc-open {
+            animation: sc-set-in 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+            transform-origin: top right;
+        }
+
+        @keyframes sc-set-in {
+            from { opacity: 0; transform: scale(0.96) translateY(-6px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* dragging a background or glass slider: see the page through the panel */
+        #sc-settings.sc-peek {
+            background: rgba(18, 18, 18, 0.35) !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            transition: background 0.2s ease;
+        }
+
+        #sc-settings.sc-peek .sc-lyf-set:not(:has(input:active)) {
+            opacity: 0.35;
+        }
+
+        .sc-nav-head {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            height: 52px;
+            padding: 0 12px 0 8px;
+            background: rgba(22, 22, 22, 0.9);
+            border-bottom: 1px solid transparent;
+            transition: border-color 0.2s ease;
+        }
+
+        .sc-nav-head.sc-scrolled {
+            border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .sc-nav-title {
+            font-size: 15px;
+            font-weight: 700 !important;
+            color: #ffffff;
+            white-space: nowrap;
+        }
+
+        .sc-nav-back {
+            justify-self: start;
+            display: flex;
+            align-items: center;
+            gap: 1px;
+            padding: 6px 8px 6px 2px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--sc-accent);
+            font-size: 14px;
+            cursor: pointer;
+            visibility: hidden;
+        }
+
+        #sc-settings[data-depth="1"] .sc-nav-back {
+            visibility: visible;
+        }
+
+        .sc-nav-back:hover {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .sc-nav-back svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .sc-nav-close {
+            justify-self: end;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: #d8d8d8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .sc-nav-close:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .sc-nav-close svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .sc-nav-view {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sc-nav-page {
+            display: none;
+            padding: 6px 16px 16px;
+            box-sizing: border-box;
+            background: transparent;
+        }
+
+        .sc-nav-page.sc-on {
+            display: block;
+        }
+
+        .sc-nav-page.sc-leaving {
+            position: absolute;
+            left: 0;
+            right: 0;
+            pointer-events: none;
+        }
+
+        .sc-nav-page.sc-above {
+            z-index: 2;
+            background: rgb(20, 20, 20);
+        }
+
+        .sc-nav-page.sc-on:not(.sc-leaving) {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* the page sliding in covers the one beneath it */
+        .sc-nav-page.sc-on:not(.sc-leaving):not([data-page="root"]) {
+            background: linear-gradient(rgb(20, 20, 20), rgb(20, 20, 20)) padding-box;
+        }
+
+        #sc-settings .sc-group {
+            margin: 0 0 22px 0;
+        }
+
+        #sc-settings .sc-group:last-child {
+            margin-bottom: 4px;
+        }
+
+        #sc-settings .sc-group > h3 {
+            margin: 0 0 7px 14px;
+            padding: 0;
+            border: none;
             font-size: 11px;
+            font-weight: 700 !important;
+            letter-spacing: 0.07em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .sc-group-box {
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            overflow: hidden;
+        }
+
+        .sc-group-box > * {
+            position: relative;
+        }
+
+        /* hairlines between rows, inset from the left like iOS */
+        .sc-group-box > * + *::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 14px;
+            right: 0;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+
+        .sc-group-box > .sc-nav-row + .sc-nav-row::before {
+            left: 56px;
+        }
+
+        .sc-group-box > :empty {
+            display: none;
+        }
+
+        .sc-group-foot {
+            margin: 7px 14px 0 14px;
+            font-size: 11.5px;
+            line-height: 1.45;
             color: rgba(255, 255, 255, 0.45);
+        }
+
+        .sc-group-foot:empty {
+            display: none;
+        }
+
+        .sc-group-foot a {
+            color: rgba(255, 255, 255, 0.75);
+        }
+
+        #sc-settings .sc-group-box > .sc-lyf-set {
+            min-height: 46px;
+            margin: 0;
+            padding: 9px 14px;
+            box-sizing: border-box;
+            font-size: 14px;
+            color: #f0f0f0;
+        }
+
+        #sc-settings .sc-group-box > .sc-lyf-set.sc-stack {
+            padding-top: 11px;
+            padding-bottom: 11px;
+            gap: 9px;
+        }
+
+        #sc-settings .sc-lyf-set.sc-tap {
+            cursor: pointer;
+        }
+
+        #sc-settings .sc-lyf-set.sc-tap:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .sc-set-label {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        /* changed from the default: a dot; clicking it puts the default back */
+        .sc-set-dot {
+            display: none;
+            flex: 0 0 auto;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            border: none;
+            background: radial-gradient(circle, var(--sc-accent) 0 3.5px, transparent 4px);
+            cursor: pointer;
+        }
+
+        .sc-lyf-set.sc-changed .sc-set-dot {
+            display: inline-block;
+        }
+
+        /* sliders: label and value on one line, the slider the full width under them */
+        #sc-settings .sc-lyf-set.sc-range {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            row-gap: 10px;
+            padding-bottom: 13px;
+        }
+
+        #sc-settings .sc-lyf-set.sc-range input[type="range"] {
+            grid-column: 1 / -1;
+            width: 100% !important;
+        }
+
+        .sc-set-value {
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        #sc-settings .sc-lyf-set.sc-flash {
+            animation: sc-set-flash 1.6s ease;
+        }
+
+        @keyframes sc-set-flash {
+            0%, 45% { background: color-mix(in srgb, var(--sc-accent) 28%, transparent); }
+            100% { background: transparent; }
+        }
+
+        #sc-settings .sc-group-box > .sc-timing-songs {
+            margin: 0;
+            padding: 0 10px 10px;
+        }
+
+        #sc-settings .sc-group-box > .sc-timing-songs::before {
+            display: none;
+        }
+
+        #sc-settings .sc-group-box > .sc-lyf-hint {
+            margin: 0;
+            padding: 8px 14px 10px;
+        }
+
+        /* the first page: search, then a row per page */
+        #sc-settings .sc-set-search {
+            display: block;
+            width: 100% !important;
+            height: 36px !important;
+            margin: 2px 0 18px 0 !important;
+            padding: 0 12px 0 34px !important;
+            box-sizing: border-box !important;
+            border: none !important;
+            border-radius: 10px !important;
+            background: rgba(255, 255, 255, 0.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.5)' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='16.5' y1='16.5' x2='21' y2='21'/%3E%3C/svg%3E") no-repeat 11px center / 15px !important;
+            color: #ffffff !important;
+            font-size: 14px !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        #sc-settings .sc-set-search:focus {
+            box-shadow: 0 0 0 2px color-mix(in srgb, var(--sc-accent) 60%, transparent) !important;
+        }
+
+        #sc-settings .sc-set-search::-webkit-search-cancel-button {
+            filter: invert(1) opacity(0.6);
+        }
+
+        .sc-root-groups,
+        .sc-nav-page[data-page="root"].sc-searching .sc-root-groups {
+            display: block;
+        }
+
+        .sc-nav-page[data-page="root"].sc-searching .sc-root-groups {
+            display: none;
+        }
+
+        .sc-search-results:empty {
+            display: none;
+        }
+
+        .sc-search-none {
+            padding: 18px 14px;
+            font-size: 13px;
+            line-height: 1.5;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .sc-nav-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            min-height: 54px;
+            margin: 0;
+            padding: 9px 12px;
+            box-sizing: border-box;
+            border: none;
+            background: transparent;
+            color: #f0f0f0;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .sc-nav-row:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .sc-nav-row:active {
+            background: rgba(255, 255, 255, 0.09);
+        }
+
+        .sc-nav-icon {
+            flex: 0 0 auto;
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+        }
+
+        .sc-nav-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .sc-nav-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .sc-nav-label {
+            font-size: 14px;
+            color: #ffffff;
+        }
+
+        .sc-nav-sum {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .sc-nav-sum:empty {
+            display: none;
+        }
+
+        .sc-nav-chev {
+            flex: 0 0 auto;
+            width: 16px;
+            height: 16px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        #sc-settings .sc-ttml-load {
+            height: 30px;
+            padding: 0 14px;
+            border: none;
+            border-radius: 8px;
+            background: var(--sc-accent);
+            color: #ffffff;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .sc-nav-row.sc-danger .sc-nav-label {
+            color: #ff6b61;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #sc-settings.sc-open { animation: none; }
         }
 
         .sc-timing-add,
@@ -8055,49 +8449,55 @@
        LYF_SCHEMA describes every option once: the settings panel is built from it, and applyLyfSettings()
        turns each value into a data-* attribute (switch / seg) or a CSS variable (range) on #sc-ly-full. */
     const VISIBILITY = [['always', 'Always'], ['hover', 'On hover'], ['off', 'Off']];
+    // page: the Settings page the rows below it go on; group: the titled box they sit in; foot: the note under that box.
+    // keys: extra words Settings search finds the row by. unit: shown after a slider's value.
     const LYF_SCHEMA = [
         // root: true = applies to the whole site (variable on <html>), not only the fullscreen view
-        { section: 'Appearance' },
-        { key: 'bgBrightness', type: 'range', label: 'Background brightness', def: 40, min: 5, max: 100, cssVar: '--sc-bg-brightness', scale: 0.01, root: true },
-        { key: 'bgBlur', type: 'range', label: 'Background blur', def: 80, min: 0, max: 140, cssVar: '--sc-bg-blur', scale: 1, root: true },
+        { page: 'look', group: 'Background', foot: 'The blurred cover art behind the whole site.' },
+        { key: 'bgBrightness', type: 'range', label: 'Brightness', unit: '%', def: 40, min: 5, max: 100, cssVar: '--sc-bg-brightness', scale: 0.01, root: true, keys: 'dark light' },
+        { key: 'bgBlur', type: 'range', label: 'Blur', unit: 'px', def: 80, min: 0, max: 140, cssVar: '--sc-bg-blur', scale: 1, root: true },
         // library, main page and lyrics panel together. Brightness = how see-through their dark tint is.
-        { key: 'panelBrightness', type: 'range', label: 'Panel brightness', def: 25, min: 0, max: 100, cssVar: '--sc-panel-alpha', map: v => (100 - v) / 100, root: true },
-        { key: 'panelBlur', type: 'range', label: 'Panel blur', def: 30, min: 0, max: 60, cssVar: '--sc-panel-blur', scale: 1, root: true },
-        { key: 'lyricGlow', type: 'range', label: 'Lyrics glow', def: 50, min: 0, max: 100, cssVar: '--sc-ly-glow', scale: 1, root: true },
-        { key: 'lyricWeight', type: 'range', label: 'Lyrics weight', def: 600, min: 400, max: 800, step: 100, cssVar: '--sc-ly-weight', scale: 1, root: true },
+        { group: 'Glass panels', foot: 'The library, the page you are on and the lyrics panel.' },
+        { key: 'panelBrightness', type: 'range', label: 'Brightness', unit: '%', def: 25, min: 0, max: 100, cssVar: '--sc-panel-alpha', map: v => (100 - v) / 100, root: true, keys: 'transparency see-through tint' },
+        { key: 'panelBlur', type: 'range', label: 'Blur', unit: 'px', def: 30, min: 0, max: 60, cssVar: '--sc-panel-blur', scale: 1, root: true, keys: 'frosted' },
+        { page: 'lyrics', group: 'Style', foot: 'In the lyrics panel and in full screen.' },
+        { key: 'lyricGlow', type: 'range', label: 'Glow', unit: '%', def: 50, min: 0, max: 100, cssVar: '--sc-ly-glow', scale: 1, root: true },
+        { key: 'lyricWeight', type: 'range', label: 'Weight', unit: '', def: 600, min: 400, max: 800, step: 100, cssVar: '--sc-ly-weight', scale: 1, root: true, keys: 'bold font thickness' },
         // which side lyric lines are set from (and grow from), in the panel and in fullscreen
-        { key: 'lyricAlign', type: 'seg', label: 'Lyrics alignment', def: 'center', attr: 'lyAlign', root: true, options: [['left', 'Left'], ['center', 'Middle'], ['right', 'Right']] },
+        { key: 'lyricAlign', type: 'seg', label: 'Alignment', def: 'center', attr: 'lyAlign', root: true, options: [['left', 'Left'], ['center', 'Middle'], ['right', 'Right']] },
         // duets: the second singer's lines on the other side; off = every line follows the alignment
-        { key: 'duetSides', type: 'switch', label: 'Duet sides (second singer on the other side)', def: true, attr: 'duetSides', root: true },
+        { key: 'duetSides', type: 'switch', label: 'Second singer on the other side', def: true, attr: 'duetSides', root: true, keys: 'duet' },
         // the bounce of the words being sung (read every frame by animateLyricWords)
-        { key: 'lyricMotion', type: 'seg', label: 'Lyrics bounce', def: 'letter', options: [['letter', 'Letter by letter'], ['word', 'Word by word']] },
-        { key: 'letterBounce', type: 'range', label: 'Letter bounce height', def: 100, min: 0, max: 200 },
-        { key: 'letterLength', type: 'range', label: 'Letter bounce length', def: 100, min: 40, max: 300 },
-        { key: 'wordBounce', type: 'range', label: 'Word bounce height', def: 100, min: 0, max: 200 },
-        { key: 'wordLength', type: 'range', label: 'Word bounce length', def: 100, min: 40, max: 300 },
-        { section: 'Layout' },
-        { key: 'art', type: 'switch', label: 'Show cover art', def: true },
-        { key: 'lyrics', type: 'switch', label: 'Show lyrics', def: true },
-        { key: 'layout', type: 'seg', label: 'Lyrics position', def: 'right', options: [['left', 'Left'], ['right', 'Right'], ['below', 'Below']] },
-        { key: 'centerNoLyrics', type: 'switch', label: 'Centre cover when no lyrics are found', def: true },
-        { key: 'artSize', type: 'range', label: 'Cover size', def: 121, min: 40, max: 150, cssVar: '--lyf-art', scale: 0.01 },
+        { group: 'Bounce', foot: 'How the words being sung move.' },
+        { key: 'lyricMotion', type: 'seg', label: 'Bounce', def: 'letter', options: [['letter', 'Each letter'], ['word', 'Each word']], keys: 'animation motion' },
+        { key: 'letterBounce', type: 'range', label: 'Letter height', unit: '%', def: 100, min: 0, max: 200, keys: 'animation motion' },
+        { key: 'letterLength', type: 'range', label: 'Letter length', unit: '%', def: 100, min: 40, max: 300, keys: 'animation motion duration' },
+        { key: 'wordBounce', type: 'range', label: 'Word height', unit: '%', def: 100, min: 0, max: 200, keys: 'animation motion' },
+        { key: 'wordLength', type: 'range', label: 'Word length', unit: '%', def: 100, min: 40, max: 300, keys: 'animation motion duration' },
+        { page: 'full', group: 'Show' },
+        { key: 'art', type: 'switch', label: 'Cover art', def: true, keys: 'artwork image' },
+        { key: 'lyrics', type: 'switch', label: 'Lyrics', def: true },
+        { key: 'showTitle', type: 'switch', label: 'Song title', def: true, attr: 'showTitle' },
+        { key: 'showArtist', type: 'switch', label: 'Artist', def: true, attr: 'showArtist' },
+        { group: 'Layout' },
+        { key: 'layout', type: 'seg', label: 'Lyrics', def: 'right', options: [['left', 'Left'], ['right', 'Right'], ['below', 'Below']], keys: 'position side' },
         // which point of its half of the screen the cover + title block is pinned to ('' = follow the layout)
-        { key: 'anchor', type: 'anchor', label: 'Cover anchor point', def: 'mc' },
-        { key: 'lyricSize', type: 'range', label: 'Lyrics size', def: 125, min: 50, max: 180, cssVar: '--lyf-lyric', scale: 0.01 },
-        { section: 'Title and artist' },
-        { key: 'showTitle', type: 'switch', label: 'Show song title', def: true, attr: 'showTitle' },
-        { key: 'showArtist', type: 'switch', label: 'Show artist', def: true, attr: 'showArtist' },
-        { key: 'textAlign', type: 'seg', label: 'Alignment', def: 'left', attr: 'textAlign', options: [['left', 'Left'], ['center', 'Middle'], ['right', 'Right']] },
-        { key: 'textSize', type: 'range', label: 'Text size', def: 146, min: 50, max: 250, cssVar: '--lyf-text', scale: 0.01 },
-        { section: 'Background' },
-        { key: 'brightness', type: 'range', label: 'Brightness', def: 45, min: 5, max: 100, cssVar: '--lyf-brightness', scale: 0.01 },
-        { key: 'blurAmount', type: 'range', label: 'Blur', def: 70, min: 0, max: 140, cssVar: '--lyf-blur', scale: 1 },
-        { key: 'rotate', type: 'switch', label: 'Rotate while playing', def: false },
-        { key: 'rotateSpeed', type: 'range', label: 'Rotation speed', def: 4, min: 1, max: 10 },
-        { section: 'Controls' },
-        { key: 'bar', type: 'seg', label: 'Player bar', def: 'hover', stack: true, options: VISIBILITY },
-        { key: 'vol', type: 'seg', label: 'Volume bar', def: 'off', stack: true, options: VISIBILITY },
-        { key: 'volPos', type: 'seg', label: 'Volume bar position', def: 'screen-right', stack: true,
+        { key: 'anchor', type: 'anchor', label: 'Cover position', def: 'mc', keys: 'anchor' },
+        { key: 'textAlign', type: 'seg', label: 'Title and artist', def: 'left', attr: 'textAlign', options: [['left', 'Left'], ['center', 'Middle'], ['right', 'Right']], keys: 'alignment' },
+        { key: 'centerNoLyrics', type: 'switch', label: 'Centre the cover when a song has no lyrics', def: true },
+        { group: 'Size' },
+        { key: 'artSize', type: 'range', label: 'Cover', unit: '%', def: 121, min: 40, max: 150, cssVar: '--lyf-art', scale: 0.01, keys: 'artwork' },
+        { key: 'lyricSize', type: 'range', label: 'Lyrics', unit: '%', def: 125, min: 50, max: 180, cssVar: '--lyf-lyric', scale: 0.01, keys: 'text font' },
+        { key: 'textSize', type: 'range', label: 'Title and artist', unit: '%', def: 146, min: 50, max: 250, cssVar: '--lyf-text', scale: 0.01, keys: 'text font' },
+        { group: 'Background', foot: 'Behind full screen only. The site background is under Appearance.' },
+        { key: 'brightness', type: 'range', label: 'Brightness', unit: '%', def: 45, min: 5, max: 100, cssVar: '--lyf-brightness', scale: 0.01 },
+        { key: 'blurAmount', type: 'range', label: 'Blur', unit: 'px', def: 70, min: 0, max: 140, cssVar: '--lyf-blur', scale: 1 },
+        { key: 'rotate', type: 'switch', label: 'Rotate while playing', def: false, keys: 'spin' },
+        { key: 'rotateSpeed', type: 'range', label: 'Rotation speed', unit: '', def: 4, min: 1, max: 10, keys: 'spin' },
+        { group: 'Controls' },
+        { key: 'bar', type: 'seg', label: 'Player bar', def: 'hover', stack: true, options: VISIBILITY, keys: 'playback buttons' },
+        { key: 'vol', type: 'seg', label: 'Volume', def: 'off', stack: true, options: VISIBILITY, keys: 'sound' },
+        { key: 'volPos', type: 'seg', label: 'Volume position', def: 'screen-right', stack: true, keys: 'sound',
             options: [['screen-left', 'Screen left'], ['cover-left', 'Cover left'], ['cover-right', 'Cover right'], ['screen-right', 'Screen right']] }
     ];
     const LYF_OPTIONS = LYF_SCHEMA.filter(o => o.key);
@@ -8288,8 +8688,13 @@
             if (o.type === 'switch') row.querySelector('.sc-lyf-switch').classList.toggle('sc-on', !!value);
             else if (o.type === 'seg') row.querySelectorAll('.sc-lyf-seg button').forEach(b => b.classList.toggle('sc-on', b.dataset.value === value));
             else if (o.type === 'anchor') row.querySelectorAll('.sc-lyf-anchor button').forEach(b => b.classList.toggle('sc-on', b.dataset.value === value));
-            else row.querySelector('input').value = String(value);
+            else {
+                row.querySelector('input').value = String(value);
+                row.querySelector('.sc-set-value').textContent = `${value}${o.unit || ''}`;
+            }
+            row.classList.toggle('sc-changed', value !== o.def);
         });
+        if (panel && panel._refresh) panel._refresh();
         document.body.dataset.lyfBar = lyfSettings.bar;
         if (full) {
             full.style.setProperty('--lyf-spin', `${Math.round(240 / lyfSettings.rotateSpeed)}s`); // 1 = 4 min per turn, 10 = 24 s
@@ -8408,54 +8813,156 @@
         box.appendChild(buttons);
     };
 
-    const SETTINGS_TAB_NAMES = { 'Appearance': 'Appearance', 'Layout': 'Layout', 'Title and artist': 'Text', 'Background': 'Background', 'Controls': 'Controls' };
-    const FULLSCREEN_TABS = ['Layout', 'Text', 'Background']; // these only affect the fullscreen lyrics view
+    /* ---------- Settings: a list of pages, like iOS Settings ----------
+       The first page is a search field and one row per page, each with a short summary of what it is set to.
+       A row slides its page in from the right; Back (or Esc) slides it out again. Each page remembers where it
+       was scrolled to, and the panel reopens on the page last looked at. Every change applies straight away. */
+    const SETTINGS_PAGES = [
+        { id: 'look', title: 'Appearance', color: '#5e5ce6', keys: 'theme glass blur background colours',
+            icon: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+            sum: () => `Background ${lyfSettings.bgBrightness}% · Panels ${lyfSettings.panelBrightness}%` },
+        { id: 'lyrics', title: 'Lyrics', color: 'var(--sc-accent)', keys: 'style bounce timing offset sync',
+            icon: '<path d="M4 6h16M4 12h11M4 18h14"/>',
+            sum: () => `Bounce ${lyfSettings.lyricMotion === 'word' ? 'each word' : 'each letter'} · Timing ${offsetText(lyricTiming.all)}` },
+        { id: 'full', title: 'Full screen', color: '#30a2c7', keys: 'fullscreen cover layout controls',
+            icon: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+            sum: () => {
+                const shown = [lyfSettings.art && 'Cover', lyfSettings.lyrics && 'lyrics'].filter(Boolean).join(' and ');
+                return shown + (lyfSettings.art && lyfSettings.lyrics ? ` · Lyrics ${lyfSettings.layout === 'below' ? 'below' : 'on the ' + lyfSettings.layout}` : '');
+            } },
+        { id: 'listening', title: 'Listening', color: '#30b158', keys: 'stats plays history wrapped export',
+            icon: '<path d="M6 20V11M12 20V4M18 20v-6"/>',
+            sum: () => 'Your plays and time listened' },
+        { id: 'advanced', title: 'Advanced', color: '#7c7c84', gap: true, keys: 'spicy lyrics key ttml developer',
+            icon: '<line x1="4" y1="7" x2="13" y2="7"/><line x1="19" y1="7" x2="20" y2="7"/><circle cx="16" cy="7" r="2.5"/><line x1="4" y1="17" x2="6" y2="17"/><line x1="12" y1="17" x2="20" y2="17"/><circle cx="9" cy="17" r="2.5"/>',
+            sum: () => `Spicy Lyrics${lyricKeys.spicy ? ' key added' : ''} · Your TTML` }
+    ];
+    const offsetText = (v) => { const n = Number(v) || 0; return `${n > 0 ? '+' : ''}${n.toFixed(1)} s`; };
+    const CHEVRON = '<polyline points="9 6 15 12 9 18"/>';
+    const NAV_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+    const NAV_MS = 380;
 
     const buildLyfSettings = (panel) => {
-        panel.innerHTML = '<div class="sc-set-caption">Settings</div><div class="sc-set-tabs"></div>';
-        const tabs = panel.querySelector('.sc-set-tabs');
-        let pane = null;
-
-        const addTab = (name) => {
-            const tab = document.createElement('button');
-            tab.type = 'button';
-            tab.textContent = name;
-            pane = document.createElement('div');
-            pane.className = 'sc-set-pane';
-            const thisPane = pane;
-            tab.addEventListener('click', () => {
-                tabs.querySelectorAll('button').forEach(b => b.classList.toggle('sc-on', b === tab));
-                panel.querySelectorAll('.sc-set-pane').forEach(p => p.classList.toggle('sc-on', p === thisPane));
-            });
-            tabs.appendChild(tab);
-            panel.appendChild(pane);
-            if (tabs.children.length === 1) { tab.classList.add('sc-on'); pane.classList.add('sc-on'); }
-            if (FULLSCREEN_TABS.includes(name)) {
-                const note = document.createElement('div');
-                note.className = 'sc-set-note';
-                note.textContent = 'For the fullscreen lyrics view.';
-                pane.appendChild(note);
-            }
+        panel.innerHTML = `
+            <div class="sc-nav-head">
+                <button type="button" class="sc-nav-back">${strokeIcon('<polyline points="15 6 9 12 15 18"/>')}<span>Settings</span></button>
+                <div class="sc-nav-title">Settings</div>
+                <button type="button" class="sc-nav-close" title="Close (Esc)">${strokeIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')}</button>
+            </div>
+            <div class="sc-nav-view"></div>`;
+        const head = panel.querySelector('.sc-nav-head');
+        const view = panel.querySelector('.sc-nav-view');
+        const pages = {};
+        const onEnter = {};
+        const makePage = (id, title) => {
+            const el = document.createElement('div');
+            el.className = 'sc-nav-page';
+            el.dataset.page = id;
+            el.dataset.title = title;
+            view.appendChild(el);
+            pages[id] = el;
+            return el;
+        };
+        // a titled box of rows on a page; returns the box rows go in
+        const makeGroup = (page, title, foot) => {
+            const group = document.createElement('section');
+            group.className = 'sc-group';
+            if (title) { const h = document.createElement('h3'); h.textContent = title; group.appendChild(h); }
+            const box = document.createElement('div');
+            box.className = 'sc-group-box';
+            group.appendChild(box);
+            if (foot) { const f = document.createElement('div'); f.className = 'sc-group-foot'; f.textContent = foot; group.appendChild(f); }
+            page.appendChild(group);
+            box.dataset.group = title || '';
+            return box;
+        };
+        const searchable = (row, name, page, group, keys) => {
+            row.dataset.name = name;
+            row.dataset.crumb = [pages[page].dataset.title, group].filter(Boolean).join(' › ');
+            row.dataset.find = `${name} ${row.dataset.crumb} ${keys || ''}`.toLowerCase();
         };
 
+        /* the first page */
+        const root = makePage('root', 'Settings');
+        root.innerHTML = `
+            <input type="search" class="sc-set-search" placeholder="Search settings" autocomplete="off" spellcheck="false" />
+            <div class="sc-search-results"></div>
+            <div class="sc-root-groups"></div>`;
+        const search = root.querySelector('.sc-set-search');
+        const results = root.querySelector('.sc-search-results');
+        const rootGroups = root.querySelector('.sc-root-groups');
+        let rootBox = null;
+        const navRow = (title, sum, icon, color) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'sc-nav-row';
+            row.innerHTML = `<span class="sc-nav-icon">${strokeIcon(icon)}</span><span class="sc-nav-text"><span class="sc-nav-label"></span><span class="sc-nav-sum"></span></span>${strokeIcon(CHEVRON, 'sc-nav-chev')}`;
+            row.querySelector('.sc-nav-icon').style.background = color;
+            row.querySelector('.sc-nav-label').textContent = title;
+            row.querySelector('.sc-nav-sum').textContent = sum;
+            return row;
+        };
+        SETTINGS_PAGES.forEach((p) => {
+            makePage(p.id, p.title);
+            if (!rootBox || p.gap) {
+                const group = document.createElement('section');
+                group.className = 'sc-group';
+                rootBox = document.createElement('div');
+                rootBox.className = 'sc-group-box';
+                group.appendChild(rootBox);
+                rootGroups.appendChild(group);
+            }
+            const row = navRow(p.title, '', p.icon, p.color);
+            row.dataset.go = p.id;
+            row.addEventListener('click', () => go(p.id));
+            rootBox.appendChild(row);
+        });
+        // reset sits with Advanced, away from the everyday pages
+        const reset = navRow('Reset appearance and layout…', 'Timing, keys and listening stats are kept', '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/>', '#e5483f');
+        reset.classList.add('sc-danger');
+        reset.querySelector('.sc-nav-chev').remove();
+        reset.addEventListener('click', () => {
+            if (!window.confirm('Put every Appearance, Lyrics style and Full screen setting back to its default?\n\nLyrics timing, your Spicy Lyrics key, TTML files and listening stats are kept.')) return;
+            LYF_OPTIONS.forEach((o) => { lyfSettings[o.key] = o.def; });
+            applyLyfSettings();
+        });
+        rootBox.appendChild(reset);
+
+        /* the pages made from LYF_SCHEMA */
+        let page = null, groupName = '', box = null;
+        const schemaGroups = {};
         LYF_SCHEMA.forEach((o) => {
-            if (o.section) { addTab(SETTINGS_TAB_NAMES[o.section] || o.section); return; }
+            if (o.group) {
+                if (o.page) page = o.page;
+                groupName = o.group;
+                box = makeGroup(pages[page], o.group, o.foot);
+                schemaGroups[`${page}/${o.group}`] = box;
+                return;
+            }
             const row = document.createElement('div');
-            row.className = 'sc-lyf-set' + (o.stack ? ' sc-stack' : '');
+            row.className = 'sc-lyf-set' + (o.stack ? ' sc-stack' : '') + (o.type === 'range' ? ' sc-range' : '');
             row.dataset.key = o.key;
             const label = document.createElement('span');
-            label.textContent = o.label;
+            label.className = 'sc-set-label';
+            label.innerHTML = '<span></span><button type="button" class="sc-set-dot" title="Changed. Click to go back to the default"></button>';
+            label.firstChild.textContent = o.label;
+            label.querySelector('.sc-set-dot').addEventListener('click', () => { lyfSettings[o.key] = o.def; applyLyfSettings(); });
             row.appendChild(label);
+            searchable(row, o.label, page, groupName, o.keys);
             if (o.type === 'switch') {
                 const sw = document.createElement('button');
                 sw.type = 'button';
                 sw.className = 'sc-lyf-switch';
-                sw.addEventListener('click', () => {
+                const flip = () => {
                     lyfSettings[o.key] = !lyfSettings[o.key];
                     // never hide both the cover and the lyrics
                     if (!lyfSettings.art && !lyfSettings.lyrics) lyfSettings[o.key === 'art' ? 'lyrics' : 'art'] = true;
                     applyLyfSettings();
-                });
+                };
+                sw.addEventListener('click', (e) => { e.stopPropagation(); flip(); });
+                // the whole row is the switch, as on iOS
+                row.classList.add('sc-tap');
+                row.addEventListener('click', (e) => { if (!e.target.closest('.sc-set-dot')) flip(); });
                 row.appendChild(sw);
             } else if (o.type === 'seg') {
                 const seg = document.createElement('div');
@@ -8483,49 +8990,52 @@
                 });
                 row.appendChild(grid);
             } else {
+                const value = document.createElement('span');
+                value.className = 'sc-set-value';
+                row.appendChild(value);
                 const input = document.createElement('input');
                 input.type = 'range';
                 input.min = String(o.min);
                 input.max = String(o.max);
                 input.step = String(o.step || 1);
                 input.addEventListener('input', () => { lyfSettings[o.key] = Number(input.value); applyLyfSettings(); });
+                // see the real page while dragging a background or glass slider
+                if (o.root && /Brightness|Blur/.test(o.key)) {
+                    const peek = (on) => panel.classList.toggle('sc-peek', on);
+                    input.addEventListener('pointerdown', () => peek(true));
+                    ['pointerup', 'pointercancel', 'blur'].forEach(t => input.addEventListener(t, () => peek(false)));
+                }
                 row.appendChild(input);
             }
-            pane.appendChild(row);
+            box.appendChild(row);
         });
 
-        addTab('Lyrics');
-        const lyricPane = pane;
-
-        const timingHead = document.createElement('h3');
-        timingHead.textContent = 'Timing';
-        lyricPane.appendChild(timingHead);
+        /* Lyrics > Timing (first: it is what you change most, song by song) */
+        const lyricPage = pages.lyrics;
+        const timingBox = makeGroup(lyricPage, 'Timing', 'Seconds. Plus shows lyrics later, minus earlier. Songs you add keep their own timing on top of this.');
+        lyricPage.insertBefore(timingBox.parentElement, lyricPage.firstChild);
         const allRow = document.createElement('div');
         allRow.className = 'sc-lyf-set';
-        allRow.innerHTML = '<span>Every song</span>';
+        allRow.innerHTML = '<span class="sc-set-label">Every song</span>';
         allRow.appendChild(makeOffsetControl(() => lyricTiming.all, (v) => { lyricTiming.all = v; }));
-        lyricPane.appendChild(allRow);
-
+        searchable(allRow, 'Timing for every song', 'lyrics', 'Timing', 'offset delay sync early late');
+        timingBox.appendChild(allRow);
         const songsHead = document.createElement('div');
         songsHead.className = 'sc-lyf-set';
-        songsHead.innerHTML = `<span>Songs with their own timing</span><button type="button" class="sc-timing-add" title="Add the song that is playing">${strokeIcon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>')}</button>`;
+        songsHead.innerHTML = `<span class="sc-set-label">Songs with their own timing</span><button type="button" class="sc-timing-add" title="Add the song that is playing">${strokeIcon('<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>')}</button>`;
         songsHead.querySelector('button').addEventListener('click', addCurrentSongTiming);
-        lyricPane.appendChild(songsHead);
+        searchable(songsHead, 'Songs with their own timing', 'lyrics', 'Timing', 'offset delay sync per song');
+        timingBox.appendChild(songsHead);
         const songList = document.createElement('div');
         songList.className = 'sc-timing-songs';
-        lyricPane.appendChild(songList);
-        const hint = document.createElement('div');
-        hint.className = 'sc-lyf-hint';
-        hint.textContent = 'Seconds. Plus shows lyrics later, minus earlier.';
-        lyricPane.appendChild(hint);
+        timingBox.appendChild(songList);
 
-        // Spicy Lyrics: needs your own keys (see the comment above fetchSpicyLyrics)
-        const sourceHead = document.createElement('h3');
-        sourceHead.textContent = 'Spicy Lyrics (word-by-word)';
-        lyricPane.appendChild(sourceHead);
+        /* Advanced > Spicy Lyrics: needs your own keys (see the comment above fetchSpicyLyrics) */
+        const advanced = pages.advanced;
+        const spicyBox = makeGroup(advanced, 'Spicy Lyrics (word by word)');
         const keyRow = document.createElement('div');
         keyRow.className = 'sc-lyf-set sc-stack';
-        keyRow.innerHTML = '<span>Spicy Lyrics key</span><input type="password" class="sc-key-input" autocomplete="off" spellcheck="false" placeholder="sl_pk_\u2026" />';
+        keyRow.innerHTML = '<span class="sc-set-label">Key</span><input type="password" class="sc-key-input" autocomplete="off" spellcheck="false" placeholder="sl_pk_…" />';
         const keyInput = keyRow.querySelector('input');
         keyInput.value = lyricKeys.spicy;
         keyInput.addEventListener('keydown', (e) => e.stopPropagation());
@@ -8535,10 +9045,11 @@
             lyricsCache.clear(); // look songs up again with the new key
             lyrics.key = null;
         });
-        lyricPane.appendChild(keyRow);
+        searchable(keyRow, 'Spicy Lyrics key', 'advanced', 'Spicy Lyrics', 'api word by word');
+        spicyBox.appendChild(keyRow);
         const linkRow = document.createElement('div');
         linkRow.className = 'sc-lyf-set sc-stack';
-        linkRow.innerHTML = '<span>Spotify link for the song that is playing</span><div class="sc-link-row"><input type="text" class="sc-key-input sc-spotify-link" placeholder="https://open.spotify.com/track/\u2026" autocomplete="off" spellcheck="false" /><button type="button" class="sc-link-search" title="Look this song up on Spotify">Search</button><button type="button" class="sc-link-save">Save</button><button type="button" class="sc-link-clear">Clear</button></div>';
+        linkRow.innerHTML = '<span class="sc-set-label">Spotify link for the song that is playing</span><div class="sc-link-row"><input type="text" class="sc-key-input sc-spotify-link" placeholder="https://open.spotify.com/track/…" autocomplete="off" spellcheck="false" /><button type="button" class="sc-link-search" title="Look this song up on Spotify">Search</button><button type="button" class="sc-link-save">Save</button><button type="button" class="sc-link-clear">Clear</button></div>';
         const linkInput = linkRow.querySelector('input');
         linkInput.addEventListener('keydown', (e) => e.stopPropagation());
         const refetch = () => { lyricsCache.clear(); spotifyLookups.clear(); lyrics.key = null; };
@@ -8556,7 +9067,7 @@
             spotifyIds[key] = { id, source: 'manual' };
             saveSpotifyIds();
             refetch();
-            showToast('Linked. Looking for Spicy Lyrics\u2026');
+            showToast('Linked. Looking for Spicy Lyrics…');
         });
         linkRow.querySelector('.sc-link-clear').addEventListener('click', () => {
             const key = songOffsetKey();
@@ -8564,27 +9075,21 @@
             linkInput.value = '';
             refetch();
         });
-        lyricPane.appendChild(linkRow);
-
+        searchable(linkRow, 'Spotify link for the song that is playing', 'advanced', 'Spicy Lyrics', 'match track');
+        spicyBox.appendChild(linkRow);
         const status = document.createElement('div');
-        status.className = 'sc-lyf-hint sc-lyric-status';
-        lyricPane.appendChild(status);
+        status.className = 'sc-group-foot sc-lyric-status';
+        spicyBox.parentElement.appendChild(status);
         const help = document.createElement('div');
-        help.className = 'sc-lyf-hint';
-        help.innerHTML = 'The key is the client key (sl_pk_\u2026) from <a href="https://developers.spicylyrics.org" target="_blank" rel="noopener">developers.spicylyrics.org</a>, with https://soundcloud.com as an allowed origin. Spicy Lyrics looks songs up by their Spotify track, which the script finds on its own when it can. For a song it cannot match, press Search, copy the song\u2019s link on Spotify (Share \u2192 Copy Song Link) and save it above. Everything is stored only in this browser.';
-        lyricPane.appendChild(help);
+        help.className = 'sc-group-foot';
+        help.innerHTML = 'The key is the client key (sl_pk_…) from <a href="https://developers.spicylyrics.org" target="_blank" rel="noopener">developers.spicylyrics.org</a>, with https://soundcloud.com as an allowed origin. Spicy Lyrics looks songs up by their Spotify track, which LiquidCloud finds on its own when it can. For a song it cannot match, press Search, copy the song’s link on Spotify (Share → Copy Song Link) and save it above. Everything is stored only in this browser.';
+        spicyBox.parentElement.appendChild(help);
 
-        // Your TTML (see parseTtml)
-        const ttmlHead = document.createElement('h3');
-        ttmlHead.textContent = 'Your TTML';
-        lyricPane.appendChild(ttmlHead);
-        const ttmlHint = document.createElement('div');
-        ttmlHint.className = 'sc-lyf-hint';
-        ttmlHint.textContent = 'Check a TTML file against the song before submitting it to Spicy Lyrics: play the song, then load the file. Temporary lasts until the song changes; Keep uses it every time this song plays.';
-        lyricPane.appendChild(ttmlHint);
+        /* Advanced > Your TTML (see parseTtml) */
+        const ttmlBox = makeGroup(advanced, 'Your TTML', 'Check a TTML file against the song before submitting it to Spicy Lyrics: play the song, then load the file. Temporary lasts until the song changes; Keep uses it every time this song plays.');
         const ttmlRow = document.createElement('div');
         ttmlRow.className = 'sc-lyf-set';
-        ttmlRow.innerHTML = '<div class="sc-lyf-seg sc-ttml-mode"><button type="button" data-mode="temp" class="sc-on">Temporary</button><button type="button" data-mode="keep">Keep</button></div><button type="button" class="sc-link-save sc-ttml-load">Load TTML\u2026</button><input type="file" accept=".ttml,.xml,application/ttml+xml" hidden />';
+        ttmlRow.innerHTML = '<div class="sc-lyf-seg sc-ttml-mode"><button type="button" data-mode="temp" class="sc-on">Temporary</button><button type="button" data-mode="keep">Keep</button></div><button type="button" class="sc-link-save sc-ttml-load">Load TTML…</button><input type="file" accept=".ttml,.xml,application/ttml+xml" hidden />';
         let ttmlMode = 'temp';
         ttmlRow.querySelectorAll('.sc-ttml-mode button').forEach(b => b.addEventListener('click', () => {
             ttmlMode = b.dataset.mode;
@@ -8597,13 +9102,14 @@
             ttmlInput.value = '';
             ttmlInput.click();
         });
-        lyricPane.appendChild(ttmlRow);
+        searchable(ttmlRow, 'Load a TTML file', 'advanced', 'Your TTML', 'lyrics file test check');
+        ttmlBox.appendChild(ttmlRow);
         const ttmlStatus = document.createElement('div');
         ttmlStatus.className = 'sc-lyf-hint sc-ttml-status';
-        lyricPane.appendChild(ttmlStatus);
+        ttmlBox.appendChild(ttmlStatus);
         const ttmlKept = document.createElement('div');
-        ttmlKept.className = 'sc-timing-songs sc-ttml-kept';
-        lyricPane.appendChild(ttmlKept);
+        ttmlKept.className = 'sc-ttml-kept';
+        ttmlBox.appendChild(ttmlKept);
 
         const renderTtmlKept = () => {
             ttmlKept.textContent = '';
@@ -8611,8 +9117,9 @@
                 const row = document.createElement('div');
                 row.className = 'sc-lyf-set';
                 const label = document.createElement('span');
+                label.className = 'sc-set-label';
                 const [artist, title] = key.split('|');
-                label.textContent = `${title} \u2014 ${artist} (${entry.name})`;
+                label.textContent = `${title} — ${artist} (${entry.name})`;
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = 'sc-link-clear';
@@ -8655,25 +9162,135 @@
         });
         renderTimingSongs();
 
-
-        // Listening: what LiquidCloud has counted (see tickListening), kept on this computer
-        addTab('Listening');
-        const listenPane = pane;
+        /* Listening: what LiquidCloud has counted (see tickListening), kept on this computer */
         const listenBox = document.createElement('div');
         listenBox.className = 'sc-listen';
-        listenPane.appendChild(listenBox);
-        tabs.lastChild.addEventListener('click', () => renderListening(listenBox));
-        renderListening(listenBox);
+        pages.listening.appendChild(listenBox);
+        onEnter.listening = () => renderListening(listenBox);
 
-        const reset = document.createElement('button');
-        reset.type = 'button';
-        reset.className = 'sc-lyf-reset';
-        reset.textContent = 'Reset to defaults';
-        reset.addEventListener('click', () => {
-            LYF_OPTIONS.forEach((o) => { lyfSettings[o.key] = o.def; });
-            applyLyfSettings();
+        /* search: every row above, and the pages themselves */
+        SETTINGS_PAGES.forEach((p) => {
+            const row = rootGroups.querySelector(`[data-go="${p.id}"]`);
+            row.dataset.find = `${p.title} ${p.keys}`.toLowerCase();
         });
-        panel.appendChild(reset);
+        const runSearch = () => {
+            const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+            results.textContent = '';
+            root.classList.toggle('sc-searching', words.length > 0);
+            if (!words.length) return;
+            const hits = [];
+            SETTINGS_PAGES.forEach((p) => {
+                const row = rootGroups.querySelector(`[data-go="${p.id}"]`);
+                if (words.every(w => row.dataset.find.includes(w))) hits.push({ name: p.title, crumb: 'Page', page: p.id, row: null });
+            });
+            view.querySelectorAll('.sc-nav-page:not([data-page="root"]) [data-find]').forEach((row) => {
+                if (words.every(w => row.dataset.find.includes(w))) hits.push({ name: row.dataset.name, crumb: row.dataset.crumb, page: row.closest('.sc-nav-page').dataset.page, row });
+            });
+            const box = document.createElement('div');
+            box.className = 'sc-group-box';
+            hits.slice(0, 14).forEach((hit) => {
+                const p = SETTINGS_PAGES.find(x => x.id === hit.page);
+                const row = navRow(hit.name, hit.crumb, p.icon, p.color);
+                row.addEventListener('click', () => go(hit.page, hit.row));
+                box.appendChild(row);
+            });
+            if (!hits.length) {
+                const none = document.createElement('div');
+                none.className = 'sc-search-none';
+                none.textContent = `Nothing matches “${search.value.trim()}”. Try a word like blur, timing, cover or volume.`;
+                results.appendChild(none);
+                return;
+            }
+            results.appendChild(box);
+        };
+        search.addEventListener('input', runSearch);
+        search.addEventListener('keydown', (e) => {
+            e.stopPropagation(); // keep SoundCloud's keyboard shortcuts out of it
+            if (e.key === 'Enter') { const first = results.querySelector('.sc-nav-row'); if (first) first.click(); }
+            if (e.key === 'Escape' && search.value) { e.preventDefault(); search.value = ''; runSearch(); }
+        });
+
+        /* moving between pages */
+        const scrolls = {};
+        let settle = null; // finishes the slide that is running, if any
+        const show = (id, dir) => {
+            if (settle) settle();
+            const from = view.querySelector('.sc-nav-page.sc-on');
+            const to = pages[id] || pages.root;
+            if (from === to) return;
+            if (from) scrolls[from.dataset.page] = panel.scrollTop;
+            const oldHeight = view.offsetHeight;
+            to.classList.add('sc-on');
+            if (onEnter[to.dataset.page]) onEnter[to.dataset.page]();
+            if (to === root) refreshSummaries();
+            panel.dataset.depth = to === root ? '0' : '1';
+            head.querySelector('.sc-nav-title').textContent = to.dataset.title;
+            try { localStorage.setItem('sc-lc-settings-page', to.dataset.page); } catch (e) {}
+            const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!from || !dir || reduce || !panel.classList.contains('sc-open') || !to.animate) {
+                if (from) from.classList.remove('sc-on');
+                panel.scrollTop = dir < 0 ? (scrolls[to.dataset.page] || 0) : 0;
+                return;
+            }
+            // the old page leaves the flow but stays where it was on screen while it slides away
+            from.classList.add('sc-leaving');
+            panel.scrollTop = dir < 0 ? (scrolls[to.dataset.page] || 0) : 0;
+            from.style.top = `${panel.scrollTop - (scrolls[from.dataset.page] || 0)}px`;
+            const timing = { duration: NAV_MS, easing: NAV_EASE };
+            const under = [{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-30%)', opacity: 0.3 }];
+            const over = [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }];
+            const anims = dir > 0
+                ? [to.animate(over, timing), from.animate(under, timing)]
+                : [to.animate(under.slice().reverse(), timing), from.animate(over.slice().reverse(), timing)];
+            from.classList.toggle('sc-above', dir < 0);
+            const newHeight = view.offsetHeight;
+            if (newHeight !== oldHeight) anims.push(view.animate([{ height: `${oldHeight}px` }, { height: `${newHeight}px` }], timing));
+            const done = () => {
+                if (settle !== done) return;
+                settle = null;
+                anims.forEach(a => a.cancel());
+                from.classList.remove('sc-on', 'sc-leaving', 'sc-above');
+                from.style.top = '';
+            };
+            settle = done;
+            anims[0].onfinish = done;
+            setTimeout(done, NAV_MS + 150); // a hidden tab can pause animations
+        };
+        const go = (id, row) => {
+            show(id, 1);
+            if (!row) return;
+            setTimeout(() => {
+                row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                row.classList.remove('sc-flash');
+                void row.offsetWidth;
+                row.classList.add('sc-flash');
+            }, NAV_MS);
+        };
+        const back = () => show('root', -1);
+        head.querySelector('.sc-nav-back').addEventListener('click', back);
+        head.querySelector('.sc-nav-close').addEventListener('click', () => toggleSettings(false));
+        panel.addEventListener('scroll', () => head.classList.toggle('sc-scrolled', panel.scrollTop > 2), { passive: true });
+        // Esc: back one page, or close from the first page (before the fullscreen view sees it)
+        window.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape' || !panel.classList.contains('sc-open')) return;
+            if (e.target === search && search.value) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (panel.dataset.depth === '1') back(); else toggleSettings(false);
+        }, true);
+
+        const refreshSummaries = () => {
+            SETTINGS_PAGES.forEach((p) => {
+                const row = rootGroups.querySelector(`[data-go="${p.id}"] .sc-nav-sum`);
+                if (row) row.textContent = p.sum();
+            });
+        };
+        panel._refresh = refreshSummaries;
+
+        let last = 'root';
+        try { last = localStorage.getItem('sc-lc-settings-page') || 'root'; } catch (e) {}
+        show(pages[last] ? last : 'root', 0);
+        refreshSummaries();
     };
 
     const toggleSettings = (force) => {
@@ -8682,8 +9299,8 @@
             panel = document.createElement('div');
             panel.id = 'sc-settings';
             panel.className = 'sc-lyf-settings';
-            buildLyfSettings(panel);
             document.body.appendChild(panel);
+            buildLyfSettings(panel);
             // click anywhere else closes it
             document.addEventListener('mousedown', (e) => {
                 if (!panel.classList.contains('sc-open')) return;
@@ -8693,7 +9310,7 @@
         }
         const open = typeof force === 'boolean' ? force : !panel.classList.contains('sc-open');
         panel.classList.toggle('sc-open', open);
-        if (open) { applyLyfSettings(); renderTimingSongs(); refreshOffsetRows(); }
+        if (open) { applyLyfSettings(); renderTimingSongs(); refreshOffsetRows(); if (panel._refresh) panel._refresh(); }
         if (open && document.getElementById('sc-notes')) document.getElementById('sc-notes').classList.remove('sc-open');
     };
 
@@ -10532,15 +11149,7 @@
             width: auto !important;
         }
 
-        html.sc-phone .sc-set-tabs {
-            flex-wrap: nowrap !important;
-            overflow-x: auto !important;
-            scrollbar-width: none;
-        }
 
-        html.sc-phone .sc-set-tabs button {
-            flex: 0 0 auto !important;
-        }
 
         /* artist pages: picture centred, the name under it */
         html.sc-phone body.sc-artist .l-user-hero {
