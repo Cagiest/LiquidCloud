@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.13
+// @version      8.14
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -3698,6 +3698,12 @@
         }
 
         /* Settings > Listening */
+        .sc-listen-split {
+            margin: 0 0 6px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.55);
+        }
+
         .sc-listen-summary {
             margin: 6px 0 4px;
             font-size: 15px;
@@ -7613,7 +7619,7 @@
        for totals by day, month or year. Saved every 20 s and when the page is left; each save adds to what is
        stored, so two SoundCloud tabs don't overwrite each other. */
     const LISTEN_LOG_MAX = 100000;
-    const listen = { path: null, lastPos: 0, lastWall: 0, wasPlaying: false, heard: 0, counted: false, start: 0, pending: { tracks: {}, log: [] }, saving: false };
+    const listen = { path: null, lastPos: 0, lastWall: 0, wasPlaying: false, heard: 0, counted: false, start: 0, pending: { tracks: {}, log: [], hist: [] }, saving: false, histSeen: null, histBusy: false };
     const playThreshold = (dur) => (dur > 0 ? Math.min(30, dur / 2) : 30);
     const nowPlayingPath = () => {
         const a = document.querySelector('.playbackSoundBadge__titleLink');
@@ -7659,7 +7665,8 @@
         listen.lastWall = wall;
         listen.wasPlaying = playing;
     };
-    const emptyListens = () => ({ v: 1, since: Date.now(), tracks: {}, log: [] });
+    // histSeen: the newest SoundCloud history entry already taken in (see importPlayHistory)
+    const emptyListens = (histSeen = 0) => ({ v: 1, since: Date.now(), tracks: {}, log: [], histSeen });
     const readListens = async () => {
         const data = await lcStore.get('listens', null);
         return data && data.tracks ? data : emptyListens();
@@ -7667,9 +7674,9 @@
     const saveListening = async (final) => {
         if (final) endPlaythrough();
         const pending = listen.pending;
-        if (listen.saving || (!Object.keys(pending.tracks).length && !pending.log.length)) return;
+        if (listen.saving || (!Object.keys(pending.tracks).length && !pending.log.length && !pending.hist.length)) return;
         listen.saving = true;
-        listen.pending = { tracks: {}, log: [] };
+        listen.pending = { tracks: {}, log: [], hist: [] };
         try {
             const data = await readListens();
             Object.entries(pending.tracks).forEach(([path, p]) => {
@@ -7681,6 +7688,25 @@
                 t.last = Math.max(t.last || 0, p.last);
             });
             data.log = data.log.concat(pending.log);
+            // plays from SoundCloud's history; another tab may have taken some of them in already
+            const seen = data.histSeen || 0;
+            const once = new Set();
+            const fresh = pending.hist.filter((h) => { const k = h.e[0] + '|' + h.e[1]; if (h.mark || h.e[0] <= seen || once.has(k)) return false; once.add(k); return true; });
+            fresh.forEach(({ e, info }) => {
+                const t = data.tracks[e[1]] || (data.tracks[e[1]] = { t: '', a: '', d: 0, plays: 0, secs: 0, first: e[0], last: e[0] });
+                t.t = t.t || info.t; t.a = t.a || info.a; t.d = t.d || info.d;
+                t.plays += e[3];
+                t.secs = Math.round((t.secs + e[2]) * 10) / 10;
+                t.first = Math.min(t.first || e[0], e[0]);
+                t.last = Math.max(t.last || 0, e[0]);
+                data.log.push(e);
+            });
+            if (pending.hist.length) {
+                data.histSeen = Math.max(seen, ...pending.hist.map(h => h.e[0]));
+                if (fresh.length) data.histFrom = Math.min(data.histFrom || Infinity, ...fresh.map(h => h.e[0]));
+                data.log.sort((a, b) => a[0] - b[0]);
+            }
+            listen.histSeen = Math.max(listen.histSeen || 0, data.histSeen || 0);
             if (data.log.length > LISTEN_LOG_MAX) data.log = data.log.slice(-LISTEN_LOG_MAX);
             await lcStore.set('listens', data);
         } catch (e) {
@@ -7691,8 +7717,79 @@
                 t.plays += p.plays; t.secs += p.secs; t.first = Math.min(t.first, p.first);
             });
             listen.pending.log = pending.log.concat(listen.pending.log);
+            listen.pending.hist = pending.hist.concat(listen.pending.hist);
         }
         listen.saving = false;
+    };
+
+    /* Plays on your phone (or anywhere else). SoundCloud keeps a history of what your account played
+       (/me/play-history/tracks: the song and when it started), but only your latest play of each song:
+       playing a song again moves it to the top. So this checks every few minutes while SoundCloud is open
+       here, and when you come back it takes in everything played since. Each entry is heard until the next
+       one started, at most the song's length; the 30-second rule then decides whether it was a play or a
+       skip. Plays LiquidCloud measured itself on this computer are left out. Log entries from here have a
+       fifth field, 1. What this can't see: a song repeated while nothing was checking counts once, and
+       time paused shows up as time heard. */
+    const HISTORY_PAGES_FIRST = 30; // first time: up to 3000 entries back
+    const HISTORY_PAGES = 10;
+    const importPlayHistory = async () => {
+        if (listen.histBusy || !oauthToken()) return;
+        listen.histBusy = true;
+        try {
+            const data = await readListens();
+            const seen = Math.max(listen.histSeen || 0, data.histSeen || 0);
+            const entries = []; // newest first, as SoundCloud gives them
+            let next = '/me/play-history/tracks?limit=100&linked_partitioning=1';
+            for (let page = 0; next && page < (seen ? HISTORY_PAGES : HISTORY_PAGES_FIRST); page++) {
+                const res = await api(next).catch(() => null);
+                if (!res || !Array.isArray(res.collection)) break;
+                res.collection.forEach((h) => {
+                    const ts = new Date(h && h.played_at).getTime();
+                    const t = h && h.track;
+                    if (!ts || !t || !t.permalink_url) return;
+                    let path;
+                    try { path = new URL(t.permalink_url).pathname; } catch (e) { return; }
+                    entries.push({ ts, path, dur: (t.duration || 0) / 1000, t: t.title || '', a: (t.user && t.user.username) || '' });
+                });
+                const last = entries[entries.length - 1];
+                if (last && last.ts <= seen) break; // reached what was taken in before
+                next = res.next_href || null;
+            }
+            if (!entries.length) return;
+            // what this computer measured itself, to leave out
+            const local = {};
+            const addLocal = (ts, path) => { (local[path] || (local[path] = [])).push(ts); };
+            const oldest = entries[entries.length - 1].ts - 600000;
+            data.log.forEach((e) => { if (!e[4] && e[0] >= oldest) addLocal(e[0], e[1]); });
+            listen.pending.log.forEach(e => addLocal(e[0], e[1]));
+            if (listen.path) addLocal(listen.start, listen.path);
+            const measuredHere = (h) => (local[h.path] || []).some(ts => Math.abs(ts - h.ts) < 180000);
+            const now = Date.now();
+            entries.forEach((h, i) => {
+                if (h.ts <= seen) return;
+                const newer = i > 0 ? entries[i - 1].ts : 0;
+                // the newest one may still be playing: wait until the next song starts or it has surely ended
+                if (!newer && now - h.ts < (h.dur || 600) * 1000 + 60000) return;
+                const heard = Math.max(0, Math.min(((newer || now) - h.ts) / 1000, h.dur || Infinity));
+                if (measuredHere(h)) {
+                    listen.pending.hist.push({ e: null, skip: true, ts: h.ts });
+                    return;
+                }
+                if (heard < 1) return;
+                const counted = heard >= playThreshold(h.dur) ? 1 : 0;
+                listen.pending.hist.push({ e: [h.ts, h.path, Math.round(heard), counted, 1], info: { t: h.t, a: h.a, d: h.dur } });
+            });
+            // entries measured here only move the "seen" mark on
+            const skips = listen.pending.hist.filter(h => h.skip);
+            listen.pending.hist = listen.pending.hist.filter(h => !h.skip);
+            if (skips.length) {
+                const mark = Math.max(...skips.map(h => h.ts));
+                listen.pending.hist.push({ e: [mark, '', 0, 0, 1], info: {}, mark: true });
+            }
+            await saveListening(false);
+        } finally {
+            listen.histBusy = false;
+        }
     };
     const setupListening = () => {
         if (document.body.dataset.scListening) return;
@@ -7701,7 +7798,13 @@
         setInterval(() => saveListening(false), 20000);
         // the playthrough so far goes in the log too, so leaving the page loses nothing
         window.addEventListener('pagehide', () => { tickListening(); saveListening(true); });
-        document.addEventListener('visibilitychange', () => { if (document.hidden) { tickListening(); saveListening(false); } });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { tickListening(); saveListening(false); }
+            else importPlayHistory();
+        });
+        // plays from your phone and other devices
+        setTimeout(importPlayHistory, 15000);
+        setInterval(importPlayHistory, 3 * 60 * 1000);
     };
 
     /* Playlists. Each playlist's track list is kept; a song that appears in it later is dated then. Songs
@@ -8730,13 +8833,13 @@
         ];
         const period = periods.find(p => p[0] === box.dataset.period) || periods[1];
         const totals = {};
-        let secs = 0, plays = 0;
-        data.log.forEach(([ts, path, s, counted]) => {
-            if (ts < period[2]) return;
+        let secs = 0, plays = 0, elsewhere = 0;
+        data.log.forEach(([ts, path, s, counted, fromHistory]) => {
+            if (ts < period[2] || !path) return;
             const t = totals[path] || (totals[path] = { plays: 0, secs: 0 });
             t.secs += s;
             secs += s;
-            if (counted) { t.plays++; plays++; }
+            if (counted) { t.plays++; plays++; if (fromHistory) elsewhere++; }
         });
         box.textContent = '';
 
@@ -8757,6 +8860,12 @@
         summary.className = 'sc-listen-summary';
         summary.textContent = `${listenTime(secs)} listened · ${plays} play${plays === 1 ? '' : 's'} · ${Object.keys(totals).length} song${Object.keys(totals).length === 1 ? '' : 's'}`;
         box.appendChild(summary);
+        if (elsewhere) {
+            const split = document.createElement('div');
+            split.className = 'sc-listen-split';
+            split.textContent = `${plays - elsewhere} measured on this computer · ${elsewhere} from your SoundCloud history`;
+            box.appendChild(split);
+        }
 
         const top = Object.entries(totals).sort((a, b) => (b[1].plays - a[1].plays) || (b[1].secs - a[1].secs)).slice(0, 25);
         const head = document.createElement('h3');
@@ -8786,7 +8895,10 @@
 
         const note = document.createElement('div');
         note.className = 'sc-lyf-hint';
-        note.textContent = `Counted on this computer since ${new Date(data.since || Date.now()).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}. A play counts after 30 seconds (half of songs under a minute). Kept only here: nothing is sent anywhere.`;
+        const day = (ms) => new Date(ms || Date.now()).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+        note.textContent = `Measured on this computer since ${day(data.since)}. A play counts after 30 seconds (half of songs under a minute). ` +
+            (oauthToken() ? `Plays on your phone, other devices and before then come from your SoundCloud history${data.histFrom ? ` (back to ${day(data.histFrom)})` : ''}: their time is estimated, and a song repeated while SoundCloud wasn't open here counts once. ` : '') +
+            'Kept only on this computer: nothing is sent anywhere.';
         box.appendChild(note);
 
         const buttons = document.createElement('div');
@@ -8803,10 +8915,11 @@
         clearButton.textContent = 'Clear listening data';
         clearButton.addEventListener('click', async () => {
             if (!window.confirm('Delete everything LiquidCloud has counted about your listening? This cannot be undone (Export first to keep a copy).')) return;
-            listen.pending = { tracks: {}, log: [] };
+            listen.pending = { tracks: {}, log: [], hist: [] };
             listen.heard = 0;
             listen.counted = false;
-            await lcStore.set('listens', emptyListens());
+            listen.histSeen = Date.now();
+            await lcStore.set('listens', emptyListens(listen.histSeen));
             renderListening(box);
         });
         buttons.append(exportButton, clearButton);
