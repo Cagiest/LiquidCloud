@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.11
+// @version      8.12
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -14,6 +14,10 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM.addStyle
 // @grant        GM.xmlHttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM.getValue
+// @grant        GM.setValue
 // @connect      genius.com
 // @connect      127.0.0.1
 // @noframes
@@ -3656,6 +3660,96 @@
             justify-self: end;
         }
 
+        /* playlists: "Date added" (kept by LiquidCloud) between plays and the like button */
+        .listenDetails__trackList .trackItem__additional,
+        .listenDetails__trackList .sc-row-right {
+            grid-template-columns: auto auto auto auto 110px 128px 48px 64px !important;
+        }
+
+        .listenDetails__trackList .sc-track-added,
+        .listenDetails__trackList .sc-row-added {
+            grid-column: 6;
+            justify-self: start;
+            padding-left: 24px;
+            font-size: 13px;
+            color: #a7a7a7;
+            white-space: nowrap;
+        }
+
+        .listenDetails__trackList .trackItem__additional .sc-button-like,
+        .listenDetails__trackList .sc-row-right .sc-tp-btn,
+        .listenDetails__trackList .sc-row-like-slot {
+            grid-column: 7;
+        }
+
+        .listenDetails__trackList .sc-track-dur,
+        .listenDetails__trackList .sc-row-dur {
+            grid-column: 8;
+        }
+
+        html.sc-phone .listenDetails__trackList .trackItem__additional,
+        html.sc-phone .listenDetails__trackList .sc-row-right {
+            grid-template-columns: 0 0 0 0 0 0 0 44px !important;
+        }
+
+        html.sc-phone .listenDetails__trackList .sc-track-added,
+        html.sc-phone .listenDetails__trackList .sc-row-added {
+            display: none !important;
+        }
+
+        /* Settings > Listening */
+        .sc-listen-summary {
+            margin: 6px 0 4px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .sc-listen-row {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 0;
+            font-size: 12px;
+            color: #a7a7a7;
+        }
+
+        .sc-listen-num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sc-listen-name {
+            min-width: 0;
+        }
+
+        .sc-listen-name > * {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sc-listen-name a {
+            font-size: 13px;
+            color: #ffffff;
+            text-decoration: none;
+        }
+
+        .sc-listen-name a:hover {
+            text-decoration: underline;
+        }
+
+        .sc-listen-count {
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sc-listen-buttons {
+            margin-top: 10px;
+        }
+
         /* play / pause lives where the track number is (Spotify style), not on the cover */
         .trackItem {
             position: relative !important;
@@ -7096,6 +7190,200 @@
         if (PHONE) window.scrollTo(0, 0); // on a phone the page itself scrolls (see PHONE_CSS)
     };
 
+    /* ---------- Your own data, kept on this computer ----------
+       Listening (how much of each song you actually heard), when songs were added to playlists (SoundCloud
+       doesn't keep that), and each playlist's track list and track lengths, so opening a playlist again only
+       asks SoundCloud about songs it hasn't seen. Kept in the userscript manager's storage (Tampermonkey: not
+       readable by the page, and it survives clearing the site's data); localStorage where there is none.
+       Nothing here is sent anywhere. */
+    const lcStore = {
+        get: async (key, fallback) => {
+            try {
+                if (typeof GM_getValue === 'function') return GM_getValue(key, fallback);
+                if (typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function') return await GM.getValue(key, fallback);
+            } catch (e) {}
+            try { const raw = localStorage.getItem('sc-lc-' + key); return raw === null ? fallback : JSON.parse(raw); } catch (e) { return fallback; }
+        },
+        set: async (key, value) => {
+            try {
+                if (typeof GM_setValue === 'function') { GM_setValue(key, value); return; }
+                if (typeof GM !== 'undefined' && GM && typeof GM.setValue === 'function') { await GM.setValue(key, value); return; }
+            } catch (e) {}
+            try { localStorage.setItem('sc-lc-' + key, JSON.stringify(value)); } catch (e) {}
+        }
+    };
+
+    /* Listening. A play counts once you've heard 30 s of a song (half of it, for songs under a minute), as
+       Spotify counts them. Time heard is wall-clock time while the player says it's playing, so it keeps
+       counting in a background tab. Every playthrough also goes in a log ([start, song, seconds, counted]),
+       for totals by day, month or year. Saved every 20 s and when the page is left; each save adds to what is
+       stored, so two SoundCloud tabs don't overwrite each other. */
+    const LISTEN_LOG_MAX = 100000;
+    const listen = { path: null, lastPos: 0, lastWall: 0, wasPlaying: false, heard: 0, counted: false, start: 0, pending: { tracks: {}, log: [] }, saving: false };
+    const playThreshold = (dur) => (dur > 0 ? Math.min(30, dur / 2) : 30);
+    const nowPlayingPath = () => {
+        const a = document.querySelector('.playbackSoundBadge__titleLink');
+        return a ? (a.getAttribute('href') || '').split('?')[0] : null;
+    };
+    const pendingTrack = (path, np) => {
+        const now = Date.now();
+        const t = listen.pending.tracks[path] || (listen.pending.tracks[path] = { t: '', a: '', d: 0, plays: 0, secs: 0, first: now, last: now });
+        if (np) { t.t = np.title || t.t; t.a = np.artist || t.a; t.d = np.duration || t.d; }
+        return t;
+    };
+    const endPlaythrough = () => {
+        if (listen.path && listen.heard >= 1) listen.pending.log.push([listen.start, listen.path, Math.round(listen.heard), listen.counted ? 1 : 0]);
+        listen.heard = 0;
+        listen.counted = false;
+        listen.start = Date.now();
+    };
+    const tickListening = () => {
+        const np = nowPlaying();
+        const path = nowPlayingPath();
+        const wall = Date.now();
+        const playing = !!document.querySelector('.playControls__play.playing');
+        if (!np || !path) { listen.wasPlaying = false; return; }
+        if (path !== listen.path) {
+            endPlaythrough();
+            listen.path = path;
+            listen.lastPos = np.position;
+            listen.lastWall = wall;
+            listen.wasPlaying = playing;
+            return;
+        }
+        // started over (repeat, or back to the start): a new playthrough
+        if (np.position < 5 && listen.lastPos - np.position > 10 && listen.heard >= playThreshold(np.duration)) endPlaythrough();
+        const elapsed = (wall - listen.lastWall) / 1000;
+        if (playing && listen.wasPlaying && elapsed > 0 && elapsed < 90) {
+            const t = pendingTrack(path, np);
+            t.secs += elapsed;
+            t.last = wall;
+            listen.heard += elapsed;
+            if (!listen.counted && listen.heard >= playThreshold(np.duration)) { listen.counted = true; t.plays++; }
+        }
+        listen.lastPos = np.position;
+        listen.lastWall = wall;
+        listen.wasPlaying = playing;
+    };
+    const emptyListens = () => ({ v: 1, since: Date.now(), tracks: {}, log: [] });
+    const readListens = async () => {
+        const data = await lcStore.get('listens', null);
+        return data && data.tracks ? data : emptyListens();
+    };
+    const saveListening = async (final) => {
+        if (final) endPlaythrough();
+        const pending = listen.pending;
+        if (listen.saving || (!Object.keys(pending.tracks).length && !pending.log.length)) return;
+        listen.saving = true;
+        listen.pending = { tracks: {}, log: [] };
+        try {
+            const data = await readListens();
+            Object.entries(pending.tracks).forEach(([path, p]) => {
+                const t = data.tracks[path] || (data.tracks[path] = { t: '', a: '', d: 0, plays: 0, secs: 0, first: p.first, last: p.last });
+                t.t = p.t || t.t; t.a = p.a || t.a; t.d = p.d || t.d;
+                t.plays += p.plays;
+                t.secs = Math.round((t.secs + p.secs) * 10) / 10;
+                t.first = Math.min(t.first || p.first, p.first);
+                t.last = Math.max(t.last || 0, p.last);
+            });
+            data.log = data.log.concat(pending.log);
+            if (data.log.length > LISTEN_LOG_MAX) data.log = data.log.slice(-LISTEN_LOG_MAX);
+            await lcStore.set('listens', data);
+        } catch (e) {
+            // put it back for the next try
+            Object.entries(pending.tracks).forEach(([path, p]) => {
+                const t = pendingTrack(path);
+                t.t = t.t || p.t; t.a = t.a || p.a; t.d = t.d || p.d;
+                t.plays += p.plays; t.secs += p.secs; t.first = Math.min(t.first, p.first);
+            });
+            listen.pending.log = pending.log.concat(listen.pending.log);
+        }
+        listen.saving = false;
+    };
+    const setupListening = () => {
+        if (document.body.dataset.scListening) return;
+        document.body.dataset.scListening = '1';
+        setInterval(tickListening, 1000);
+        setInterval(() => saveListening(false), 20000);
+        // the playthrough so far goes in the log too, so leaving the page loses nothing
+        window.addEventListener('pagehide', () => { tickListening(); saveListening(true); });
+        document.addEventListener('visibilitychange', () => { if (document.hidden) { tickListening(); saveListening(false); } });
+    };
+
+    /* Playlists. Each playlist's track list is kept; a song that appears in it later is dated then. Songs
+       already there the first time LiquidCloud saw a playlist have no date (SoundCloud doesn't say). Your
+       own playlists are checked every half hour while SoundCloud is open (one request for up to 50), so a
+       song added on your phone is dated within about half an hour of you next opening SoundCloud here.
+       Track paths and lengths are kept too, so a playlist opens from what is saved and only new songs are
+       looked up. */
+    let playlistStore = null; // playlist id -> { path, modified, since, ids: [track id], added: { track id: ms or 0 }, user_id, avatar }
+    let trackInfo = null;     // track id -> [path, length in ms]
+    let storesReady = null;
+    const loadStores = () => storesReady || (storesReady = (async () => {
+        playlistStore = (await lcStore.get('playlists', null)) || {};
+        trackInfo = (await lcStore.get('trackinfo', null)) || {};
+    })());
+    let storeSaveTimer = 0;
+    const savePlaylistStores = () => {
+        clearTimeout(storeSaveTimer);
+        storeSaveTimer = setTimeout(() => { lcStore.set('playlists', playlistStore); lcStore.set('trackinfo', trackInfo); }, 1500);
+    };
+    const noteTrackInfo = (t) => {
+        if (!t || !t.id || !t.permalink_url) return;
+        trackInfo[t.id] = [new URL(t.permalink_url).pathname, t.duration || 0];
+    };
+    // a fresh copy of a playlist from SoundCloud: its order, and dates for songs not there before
+    const snapshotPlaylist = (playlist) => {
+        if (!playlist || !playlist.id || !Array.isArray(playlist.tracks)) return;
+        const ids = playlist.tracks.map(t => t.id).filter(Boolean);
+        const complete = !playlist.track_count || ids.length === playlist.track_count;
+        const now = Date.now();
+        let entry = playlistStore[playlist.id];
+        if (!entry) {
+            entry = playlistStore[playlist.id] = { since: now, added: {} };
+            ids.forEach((id) => { entry.added[id] = 0; }); // already there: date unknown
+        } else {
+            ids.forEach((id) => { if (!(id in entry.added)) entry.added[id] = now; });
+            // removed songs lose their date, so adding one back dates it again
+            if (complete) { const keep = new Set(ids); Object.keys(entry.added).forEach((id) => { if (!keep.has(Number(id))) delete entry.added[id]; }); }
+        }
+        if (complete) entry.ids = ids;
+        if (playlist.permalink_url) entry.path = new URL(playlist.permalink_url).pathname;
+        entry.modified = playlist.last_modified || entry.modified;
+        entry.user_id = playlist.user_id;
+        if (playlist.user && playlist.user.avatar_url) entry.avatar = playlist.user.avatar_url;
+        playlist.tracks.forEach(noteTrackInfo);
+        savePlaylistStores();
+    };
+    // your own playlists, a page of 50 at a time
+    let lastPlaylistSweep = 0;
+    const sweepOwnPlaylists = async () => {
+        const me = meData();
+        if (!me || !me.id || Date.now() - lastPlaylistSweep < 25 * 60 * 1000) return;
+        lastPlaylistSweep = Date.now();
+        await loadStores();
+        let next = `/users/${me.id}/playlists_without_albums?limit=50&linked_partitioning=1`;
+        for (let page = 0; next && page < 20; page++) {
+            const res = await api(next).catch(() => null);
+            if (!res || !Array.isArray(res.collection)) break;
+            res.collection.forEach((p) => { if (p && p.kind === 'playlist' && p.user_id === me.id) snapshotPlaylist(p); });
+            next = res.next_href || null;
+        }
+    };
+    const setupPlaylistSweep = () => {
+        if (document.body.dataset.scSweep) return;
+        document.body.dataset.scSweep = '1';
+        setTimeout(sweepOwnPlaylists, 10000);
+        setInterval(sweepOwnPlaylists, 5 * 60 * 1000); // runs at most every 25 minutes
+    };
+    const addedDateText = (ms) => {
+        if (!ms) return '';
+        const days = Math.floor((Date.now() - ms) / 86400000);
+        if (days < 1) { const hours = Math.floor((Date.now() - ms) / 3600000); return hours < 1 ? 'Just now' : `${hours} hour${hours === 1 ? '' : 's'} ago`; }
+        if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+        return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+
     /* ---------- Playlist pages: header row, creator avatar, track lengths ---------- */
     const makeRowHead = () => {
         const head = document.createElement('div');
@@ -7105,6 +7393,7 @@
             <span>Title</span>
             <div class="sc-row-right">
                 <span class="sc-row-plays">Plays</span>
+                <span class="sc-row-added">Date added</span>
                 <span class="sc-row-like-slot"></span>
                 <span class="sc-row-dur">${ICONS.clock}</span>
             </div>
@@ -7112,29 +7401,53 @@
         return head;
     };
 
-    const playlistCache = new Map(); // path -> { playlist, durations } | false | pending promise
+    const playlistCache = new Map(); // path -> { playlist, durations, ids, added } | false | pending promise
+    // what a playlist page needs, from the saved track list and track info
+    const playlistData = (entry, playlist) => {
+        const durations = new Map(); // track path -> ms
+        const ids = new Map();       // track path -> id (used when reordering and removing)
+        (entry.ids || []).forEach((id) => {
+            const info = trackInfo[id];
+            if (!info) return;
+            ids.set(info[0], id);
+            if (info[1]) durations.set(info[0], info[1]);
+        });
+        return { playlist, durations, ids, added: entry.added || {} };
+    };
+    // one request for the playlist; then only songs never seen before are looked up (50 a request)
+    const fetchPlaylist = async (path) => {
+        await loadStores();
+        const playlist = await api(`/resolve?url=${encodeURIComponent('https://soundcloud.com' + path)}`);
+        if (!playlist || playlist.kind !== 'playlist') return false;
+        snapshotPlaylist(playlist);
+        const entry = playlistStore[playlist.id];
+        if (!entry.ids) entry.ids = (playlist.tracks || []).map(t => t.id).filter(Boolean);
+        const missing = entry.ids.filter(id => !trackInfo[id]);
+        for (let i = 0; i < missing.length; i += 50) {
+            const batch = await api(`/tracks?ids=${missing.slice(i, i + 50).join(',')}`).catch(() => []);
+            (Array.isArray(batch) ? batch : []).forEach(noteTrackInfo);
+        }
+        if (missing.length) savePlaylistStores();
+        return playlistData(entry, playlist);
+    };
     const loadPlaylist = (path) => {
         if (!playlistCache.has(path)) {
             playlistCache.set(path, (async () => {
-                const playlist = await api(`/resolve?url=${encodeURIComponent('https://soundcloud.com' + path)}`);
-                if (!playlist || playlist.kind !== 'playlist') { playlistCache.set(path, false); return false; }
-                const durations = new Map(); // track path -> ms
-                const ids = new Map();       // track path -> id (used when reordering)
-                const note = (t) => {
-                    if (!t || !t.permalink_url) return;
-                    const trackPath = new URL(t.permalink_url).pathname;
-                    ids.set(trackPath, t.id);
-                    if (t.duration) durations.set(trackPath, t.duration);
-                };
-                const tracks = playlist.tracks || [];
-                tracks.forEach(note);
-                // only the first few tracks arrive complete; the rest are bare ids
-                const missing = tracks.filter(t => !t.permalink_url).map(t => t.id);
-                for (let i = 0; i < missing.length; i += 50) {
-                    const batch = await api(`/tracks?ids=${missing.slice(i, i + 50).join(',')}`).catch(() => []);
-                    (Array.isArray(batch) ? batch : []).forEach(note);
+                await loadStores();
+                const saved = Object.entries(playlistStore).find(([, e]) => e.path === path && e.ids);
+                if (saved) {
+                    // straight from what is saved; then one quick request to SoundCloud for changes
+                    const [id, e] = saved;
+                    const data = playlistData(e, { id: Number(id), kind: 'playlist', user_id: e.user_id, user: { avatar_url: e.avatar || '' } });
+                    playlistCache.set(path, data);
+                    fetchPlaylist(path).then((fresh) => {
+                        if (!fresh) return;
+                        playlistCache.set(path, fresh);
+                        if (currentPath() === path) updatePlaylistPage();
+                    }).catch(() => {});
+                    return data;
                 }
-                const data = { playlist, durations, ids };
+                const data = await fetchPlaylist(path);
                 playlistCache.set(path, data);
                 return data;
             })().catch(() => { playlistCache.delete(path); return false; }));
@@ -7178,8 +7491,20 @@
         list.querySelectorAll('.trackItem').forEach((item) => {
             const title = item.querySelector('.trackItem__trackTitle');
             const right = item.querySelector('.trackItem__additional');
-            if (!title || !right || right.querySelector('.sc-track-dur')) return;
-            const ms = data.durations.get((title.getAttribute('href') || '').split('?')[0]);
+            if (!title || !right) return;
+            const trackPath = (title.getAttribute('href') || '').split('?')[0];
+            // when it was added (kept by LiquidCloud: see snapshotPlaylist)
+            const trackId = data.ids.get(trackPath);
+            const addedAt = (trackId && data.added && data.added[trackId]) || 0;
+            const addedText = addedDateText(addedAt);
+            let added = right.querySelector('.sc-track-added');
+            if (!added) { added = document.createElement('span'); added.className = 'sc-track-added'; right.appendChild(added); }
+            if (added.textContent !== addedText) {
+                added.textContent = addedText;
+                added.title = addedAt ? new Date(addedAt).toLocaleString() : 'Already in the playlist when LiquidCloud started keeping dates';
+            }
+            if (right.querySelector('.sc-track-dur')) return;
+            const ms = data.durations.get(trackPath);
             if (!ms) return;
             const span = document.createElement('span');
             span.className = 'sc-track-dur';
@@ -7974,6 +8299,115 @@
         try { localStorage.setItem('sc-lc-settings', JSON.stringify(lyfSettings)); } catch (e) {}
     };
 
+    /* ---------- Settings > Listening: your own counts, from the log kept by tickListening ---------- */
+    const listenTime = (secs) => {
+        const h = Math.floor(secs / 3600), m = Math.round((secs % 3600) / 60);
+        return h ? `${h} h ${m} min` : `${m} min`;
+    };
+    const downloadJson = (name, value) => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 1)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+    };
+    const renderListening = async (box) => {
+        await saveListening(false);
+        const data = await readListens();
+        const now = new Date();
+        const periods = [
+            ['month', 'This month', new Date(now.getFullYear(), now.getMonth(), 1).getTime()],
+            ['year', 'This year', new Date(now.getFullYear(), 0, 1).getTime()],
+            ['all', 'All time', 0]
+        ];
+        const period = periods.find(p => p[0] === box.dataset.period) || periods[1];
+        const totals = {};
+        let secs = 0, plays = 0;
+        data.log.forEach(([ts, path, s, counted]) => {
+            if (ts < period[2]) return;
+            const t = totals[path] || (totals[path] = { plays: 0, secs: 0 });
+            t.secs += s;
+            secs += s;
+            if (counted) { t.plays++; plays++; }
+        });
+        box.textContent = '';
+
+        const segRow = document.createElement('div');
+        segRow.className = 'sc-lyf-set';
+        segRow.innerHTML = '<span>Show</span><div class="sc-lyf-seg"></div>';
+        periods.forEach(([value, text]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            b.classList.toggle('sc-on', value === period[0]);
+            b.addEventListener('click', () => { box.dataset.period = value; renderListening(box); });
+            segRow.querySelector('.sc-lyf-seg').appendChild(b);
+        });
+        box.appendChild(segRow);
+
+        const summary = document.createElement('div');
+        summary.className = 'sc-listen-summary';
+        summary.textContent = `${listenTime(secs)} listened · ${plays} play${plays === 1 ? '' : 's'} · ${Object.keys(totals).length} song${Object.keys(totals).length === 1 ? '' : 's'}`;
+        box.appendChild(summary);
+
+        const top = Object.entries(totals).sort((a, b) => (b[1].plays - a[1].plays) || (b[1].secs - a[1].secs)).slice(0, 25);
+        const head = document.createElement('h3');
+        head.textContent = top.length ? 'Most played' : 'Nothing counted yet';
+        box.appendChild(head);
+        top.forEach(([path, t], i) => {
+            const info = data.tracks[path] || {};
+            const row = document.createElement('div');
+            row.className = 'sc-listen-row';
+            const num = document.createElement('span');
+            num.className = 'sc-listen-num';
+            num.textContent = String(i + 1);
+            const name = document.createElement('div');
+            name.className = 'sc-listen-name';
+            const link = document.createElement('a');
+            link.href = path;
+            link.textContent = info.t || path.split('/').pop();
+            const by = document.createElement('div');
+            by.textContent = info.a || path.split('/')[1] || '';
+            name.append(link, by);
+            const count = document.createElement('span');
+            count.className = 'sc-listen-count';
+            count.textContent = `${t.plays} play${t.plays === 1 ? '' : 's'} · ${listenTime(t.secs)}`;
+            row.append(num, name, count);
+            box.appendChild(row);
+        });
+
+        const note = document.createElement('div');
+        note.className = 'sc-lyf-hint';
+        note.textContent = `Counted on this computer since ${new Date(data.since || Date.now()).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}. A play counts after 30 seconds (half of songs under a minute). Kept only here: nothing is sent anywhere.`;
+        box.appendChild(note);
+
+        const buttons = document.createElement('div');
+        buttons.className = 'sc-link-row sc-listen-buttons';
+        const exportButton = document.createElement('button');
+        exportButton.type = 'button';
+        exportButton.textContent = 'Export (JSON)';
+        exportButton.addEventListener('click', async () => {
+            await loadStores();
+            downloadJson(`liquidcloud-data-${new Date().toISOString().slice(0, 10)}.json`, { exported: new Date().toISOString(), listening: await readListens(), playlists: playlistStore, tracks: trackInfo });
+        });
+        const clearButton = document.createElement('button');
+        clearButton.type = 'button';
+        clearButton.textContent = 'Clear listening data';
+        clearButton.addEventListener('click', async () => {
+            if (!window.confirm('Delete everything LiquidCloud has counted about your listening? This cannot be undone (Export first to keep a copy).')) return;
+            listen.pending = { tracks: {}, log: [] };
+            listen.heard = 0;
+            listen.counted = false;
+            await lcStore.set('listens', emptyListens());
+            renderListening(box);
+        });
+        buttons.append(exportButton, clearButton);
+        box.appendChild(buttons);
+    };
+
     const SETTINGS_TAB_NAMES = { 'Appearance': 'Appearance', 'Layout': 'Layout', 'Title and artist': 'Text', 'Background': 'Background', 'Controls': 'Controls' };
     const FULLSCREEN_TABS = ['Layout', 'Text', 'Background']; // these only affect the fullscreen lyrics view
 
@@ -8221,6 +8655,15 @@
         });
         renderTimingSongs();
 
+
+        // Listening: what LiquidCloud has counted (see tickListening), kept on this computer
+        addTab('Listening');
+        const listenPane = pane;
+        const listenBox = document.createElement('div');
+        listenBox.className = 'sc-listen';
+        listenPane.appendChild(listenBox);
+        tabs.lastChild.addEventListener('click', () => renderListening(listenBox));
+        renderListening(listenBox);
 
         const reset = document.createElement('button');
         reset.type = 'button';
@@ -10717,6 +11160,8 @@
         setupPauseGuard();
         setupTrackReorder();
         setupRemoveFromPlaylist();
+        setupListening();
+        setupPlaylistSweep();
         resetScrollOnNavigate();
         setupVolume();
         setupShelfArrows();
