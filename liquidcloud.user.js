@@ -8042,6 +8042,17 @@
             width: 420px !important;
         }
 
+        /* LiquidMusic leaves the top control frame transparent: only the controls
+           themselves read as glass, while the navigation region blends into the
+           page background. */
+        #lc-top-bar {
+            background: transparent !important;
+            border-color: transparent !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+
         /* 47. Lift the playlist hero into the reference position. The content shell already
            owns the panel padding; the hero must not add a second vertical band on top. */
         .fullListenHero {
