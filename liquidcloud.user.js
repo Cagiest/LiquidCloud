@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.18
+// @version      8.19
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7297,6 +7297,43 @@
         @media (max-width: 1100px) {
             body { --sc-right: 360px !important; --sc-left: 300px !important; }
             #lc-left-bar { width: 300px !important; }
+        }
+
+        /* The legacy expanded-state selector is more specific than body above; keep the three-column
+           proportions stable after the library finishes restoring its saved state. */
+        body.sc-sidebar-is-expanded {
+            --sc-left: 352px !important;
+        }
+
+        #lc-left-bar.expanded .sc-lib-head {
+            padding: 2px 4px 14px !important;
+        }
+
+        #lc-left-bar.expanded .sc-lib-toggle span {
+            font-size: 26px !important;
+            letter-spacing: -.035em !important;
+        }
+
+        #lc-left-bar.expanded .sc-lib-create {
+            width: 38px !important;
+            height: 38px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            border-radius: 999px !important;
+            background: rgba(120,120,128,.18) !important;
+        }
+
+        #lc-left-bar.expanded .sc-lib-create span { display: none !important; }
+
+        #lc-left-bar.expanded .sc-lib-chips {
+            padding: 4px 4px 16px !important;
+        }
+
+        #lc-left-bar.expanded .sc-lib-chips button {
+            flex: 1 1 0;
+            min-height: 36px;
+            border-radius: 999px !important;
+            background: rgba(120,120,128,.18) !important;
         }
     `);
 
