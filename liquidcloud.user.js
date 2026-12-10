@@ -8015,6 +8015,33 @@
             left: calc(var(--sc-left) - 2px) !important;
         }
 
+        /* 48. Single source of truth for the desktop panel geometry.
+           At a 1920px viewport this yields: library 10..430, gutter 10,
+           main 440..1480, gutter 10, lyrics 1490..1910. */
+        body {
+            --sc-left: 108px !important;
+            --sc-right: 416px !important;
+            --sc-panel-gap: 10px !important;
+        }
+        body.sc-sidebar-is-expanded { --sc-left: 400px !important; }
+        #lc-left-bar:not(.expanded) { width: 108px !important; }
+        #lc-left-bar.expanded { width: 420px !important; }
+        body.sc-sidebar-is-expanded #app {
+            left: calc(var(--sc-left) + 28px) !important;
+        }
+        body:not(.sc-sidebar-is-expanded) #app {
+            left: calc(var(--sc-left) + 8px) !important;
+        }
+        #app > .l-container.l-content {
+            margin-left: 12px !important;
+            margin-right: 12px !important;
+            width: calc(100% - 24px) !important;
+        }
+        #sc-lyrics {
+            right: 10px !important;
+            width: 420px !important;
+        }
+
         /* 47. Lift the playlist hero into the reference position. The content shell already
            owns the panel padding; the hero must not add a second vertical band on top. */
         .fullListenHero {
@@ -8125,20 +8152,20 @@
 
         /* 45. LiquidMusic player pill. */
         div.playControls section.playControls__inner {
-            width: min(900px, calc(100vw - 36px)) !important;
-            height: 84px !important;
-            min-height: 84px !important;
+            width: min(820px, calc(100vw - 36px)) !important;
+            height: 76px !important;
+            min-height: 76px !important;
             padding: 0 28px !important;
             box-sizing: border-box !important;
             border: 1px solid rgba(255,255,255,.22) !important;
-            border-radius: 42px !important;
+            border-radius: 38px !important;
             background: rgba(30, 28, 32, .78) !important;
             box-shadow: 0 14px 38px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10) !important;
             backdrop-filter: blur(28px) saturate(145%) !important;
             -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
         }
         div.playControls .playControls__elements {
-            grid-template-rows: 48px 16px !important;
+            grid-template-rows: 44px 14px !important;
             column-gap: 10px !important;
             row-gap: 2px !important;
         }
