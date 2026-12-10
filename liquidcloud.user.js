@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.15
+// @version      8.16
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8423,6 +8423,20 @@
         return null;
     };
 
+    const bridgedLyricsRequest = (id, token) => new Promise((resolve, reject) => {
+        const request = typeof GM_xmlhttpRequest === 'function' ? GM_xmlhttpRequest : (typeof GM !== 'undefined' && typeof GM.xmlHttpRequest === 'function' ? GM.xmlHttpRequest : null);
+        if (!request) { reject(new Error('Tampermonkey request bridge is unavailable')); return; }
+        request({
+            method: 'GET',
+            url: `http://127.0.0.1:8881/v1/lyrics/${id}`,
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 30000,
+            onload: (r) => resolve({ status: r.status, ok: r.status >= 200 && r.status < 300, json: async () => JSON.parse(r.responseText || '{}') }),
+            onerror: () => reject(new Error('Bridged Spices could not be reached')),
+            ontimeout: () => reject(new Error('Bridged Spices request timed out'))
+        });
+    });
+
     const fetchSpicyLyrics = async (np) => {
         if (!lyricKeys.bridged) { lyricSourceStatus = ''; return null; }
         try {
@@ -8430,7 +8444,7 @@
             if (!match) { lyricSourceStatus = 'Last song: no Spotify match found. Paste its Spotify link below to use Bridged Spices for it.'; return null; }
             const how = { manual: 'your link', musicbrainz: 'MusicBrainz', listenbrainz: 'ListenBrainz', apple: 'Apple search' }[match.source] || match.source;
             for (const id of match.ids) {
-                const res = await fetch(`http://127.0.0.1:8881/v1/lyrics/${id}`, { headers: { Authorization: `Bearer ${lyricKeys.bridged}` } });
+                const res = await bridgedLyricsRequest(id, lyricKeys.bridged);
                 if (res.status === 404) continue;
                 if (!res.ok) throw new Error(`Bridged Spices answered ${res.status}`);
                 const data = await res.json();
