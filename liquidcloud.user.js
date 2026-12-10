@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.24
+// @version      8.25
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7523,15 +7523,29 @@
         }
 
         /* Match LiquidMusic's wider library rail and leave a real gutter before the content surface. */
-        body,
+        body {
+            --sc-left: 108px !important;
+        }
+
         body.sc-sidebar-is-expanded {
             --sc-left: 460px !important;
         }
 
-        #lc-left-bar,
+        #lc-left-bar {
+            width: 108px !important;
+            z-index: 1001 !important;
+        }
+
         #lc-left-bar.expanded {
             width: 460px !important;
-            z-index: 1001 !important;
+        }
+
+        #lc-left-bar:not(.expanded) .sc-sidebar-text-wrap,
+        #lc-left-bar:not(.expanded) .sc-lib-toggle span,
+        #lc-left-bar:not(.expanded) .sc-lib-create span,
+        #lc-left-bar:not(.expanded) .sc-lib-chips {
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
 
         #app {
