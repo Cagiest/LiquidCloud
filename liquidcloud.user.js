@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.22
+// @version      8.23
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7481,17 +7481,31 @@
         }
 
         #sc-lyrics .sc-ly-body {
-            inset: 360px 0 0;
+            inset: 600px 0 0;
+            z-index: 1;
         }
 
         #sc-lyrics .sc-ly-body .sc-ly-scroll {
-            padding-top: 30vh;
+            padding-top: 24px;
         }
 
         @media (max-height: 800px) {
             .sc-ly-npv-art { width: 42%; }
             .sc-ly-npv { padding-bottom: 8px; }
-            #sc-lyrics .sc-ly-body { inset: 250px 0 0; }
+            #sc-lyrics .sc-ly-body { inset: 430px 0 0; }
+        }
+
+        /* The outer player is the viewport-wide positioning layer; only its inner surface is centered. */
+        div.playControls {
+            left: 0 !important;
+            width: 100vw !important;
+            transform: none !important;
+        }
+
+        div.playControls section.playControls__inner {
+            left: 50% !important;
+            width: min(760px, calc(100vw - 40px)) !important;
+            transform: translateX(-50%) !important;
         }
     `);
 
