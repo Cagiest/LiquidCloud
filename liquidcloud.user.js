@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.33
+// @version      8.34
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8007,6 +8007,67 @@
         body:not(.sc-sidebar-is-expanded) #app {
             left: calc(var(--sc-left) - 2px) !important;
         }
+
+        /* 45. LiquidMusic player pill. */
+        div.playControls section.playControls__inner {
+            width: min(900px, calc(100vw - 36px)) !important;
+            height: 84px !important;
+            min-height: 84px !important;
+            padding: 0 28px !important;
+            box-sizing: border-box !important;
+            border: 1px solid rgba(255,255,255,.22) !important;
+            border-radius: 42px !important;
+            background: rgba(30, 28, 32, .78) !important;
+            box-shadow: 0 14px 38px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10) !important;
+            backdrop-filter: blur(28px) saturate(145%) !important;
+            -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
+        }
+        div.playControls .playControls__elements {
+            grid-template-rows: 48px 16px !important;
+            column-gap: 10px !important;
+            row-gap: 2px !important;
+        }
+        div.playControls .playControls__elements::before {
+            background: rgba(255,255,255,.075) !important;
+            border: 1px solid rgba(255,255,255,.045) !important;
+            border-radius: 12px !important;
+        }
+        div.playControls .playbackSoundBadge__avatar img,
+        div.playControls .playbackSoundBadge__avatar .sc-artwork {
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 8px !important;
+        }
+        div.playControls .playbackSoundBadge__titleContextContainer {
+            padding: 0 10px !important;
+            line-height: 1.15 !important;
+        }
+        div.playControls .playbackSoundBadge__titleContextContainer a {
+            font-size: 14px !important;
+            font-weight: 700 !important;
+        }
+        div.playControls .playbackSoundBadge__titleContextContainer .soundTitle__username,
+        div.playControls .playbackSoundBadge__titleContextContainer .soundTitle__username a {
+            font-size: 12px !important;
+            color: rgba(255,255,255,.62) !important;
+        }
+        div.playControls .sc-button-icon,
+        div.playControls .sc-button-icon svg {
+            color: rgba(255,255,255,.72) !important;
+        }
+        div.playControls .playControls__play .sc-button-play {
+            width: 40px !important;
+            height: 40px !important;
+            min-width: 40px !important;
+            border-radius: 50% !important;
+        }
+        div.playControls .playbackTimeline {
+            padding: 0 0 !important;
+            height: 16px !important;
+        }
+        div.playControls .playbackTimeline__progressWrapper,
+        div.playControls .playbackTimeline__progressBackground,
+        div.playControls .playbackTimeline__progressBar { height: 4px !important; }
     `);
 
     /* ---------- In-app navigation ----------
