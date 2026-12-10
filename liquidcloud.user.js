@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.32
+// @version      8.33
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7998,6 +7998,15 @@
         }
         #app::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
         #app { scrollbar-width: none !important; }
+
+        /* Equal 16px visual gutters in both library states. The expanded and collapsed
+           rails have different physical widths, so their app offsets must be explicit. */
+        body.sc-sidebar-is-expanded #app {
+            left: calc(var(--sc-left) + 36px) !important;
+        }
+        body:not(.sc-sidebar-is-expanded) #app {
+            left: calc(var(--sc-left) - 2px) !important;
+        }
     `);
 
     /* ---------- In-app navigation ----------
