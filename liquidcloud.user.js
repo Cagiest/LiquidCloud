@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.25
+// @version      8.26
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7276,7 +7276,11 @@
             bottom: 10px !important;
             width: var(--sc-right) !important;
             border-radius: 20px !important;
-            background: rgba(30,30,32,.55) !important;
+            background:
+                linear-gradient(155deg,
+                    color-mix(in srgb, var(--sc-accent) 38%, #24151d),
+                    color-mix(in srgb, var(--sc-accent) 24%, #151519) 54%,
+                    #17151b 100%) !important;
         }
 
         div.playControls {
@@ -7316,15 +7320,19 @@
         }
 
         #lc-left-bar.expanded .sc-lib-create {
-            width: 38px !important;
+            width: auto !important;
             height: 38px !important;
-            padding: 0 !important;
+            padding: 0 14px 0 10px !important;
             justify-content: center !important;
             border-radius: 999px !important;
             background: rgba(120,120,128,.18) !important;
         }
 
-        #lc-left-bar.expanded .sc-lib-create span { display: none !important; }
+        #lc-left-bar.expanded .sc-lib-create span {
+            display: inline !important;
+            font-size: 13px !important;
+            font-weight: 700 !important;
+        }
 
         #lc-left-bar.expanded .sc-lib-chips {
             padding: 4px 4px 16px !important;
@@ -7528,7 +7536,7 @@
         }
 
         body.sc-sidebar-is-expanded {
-            --sc-left: 460px !important;
+            --sc-left: 400px !important;
         }
 
         #lc-left-bar {
@@ -7537,7 +7545,7 @@
         }
 
         #lc-left-bar.expanded {
-            width: 460px !important;
+            width: 400px !important;
         }
 
         #lc-left-bar:not(.expanded) .sc-sidebar-text-wrap,
