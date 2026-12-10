@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.39
+// @version      8.40
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8173,6 +8173,8 @@
             border-radius: 0 !important;
         }
         .listenDetails__trackList .trackItem__numberWrapper {
+            grid-column: 1 !important;
+            grid-row: 1 !important;
             width: 48px !important;
             display: flex !important;
             align-items: center !important;
@@ -8185,6 +8187,16 @@
             display: inline !important;
             width: auto !important;
             white-space: nowrap !important;
+        }
+        .listenDetails__trackList .trackItem__number {
+            position: relative !important;
+            z-index: 1 !important;
+            text-align: right !important;
+            font-variant-numeric: tabular-nums !important;
+        }
+        .listenDetails__trackList .trackItem__number .trackItem__separator {
+            display: inline-block !important;
+            margin-left: 3px !important;
         }
         .listenDetails__trackList .trackItem__image,
         .listenDetails__trackList .trackItem__image img,
@@ -8225,6 +8237,13 @@
         .listenDetails__trackList .trackItem__additional .trackItem__playCount,
         .listenDetails__trackList .trackItem__additional .sc-button-like {
             display: none !important;
+        }
+        .listenDetails__trackList .trackItem__playCount,
+        .listenDetails__trackList .trackItem .sc-button-like,
+        .listenDetails__trackList .trackItem .sc-button-like.sc-button-selected,
+        .listenDetails__trackList .trackItem__additional .sc-button-like {
+            display: none !important;
+            visibility: hidden !important;
         }
         .listenDetails__trackList .sc-track-album {
             grid-column: 1 !important;
