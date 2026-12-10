@@ -6890,6 +6890,132 @@
         html[data-ly-align="right"] .sc-ly-note {
             text-align: inherit;
         }
+
+        /* 40. Beautiful Lyrics / LiquidMusic visual pass.
+           This keeps LiquidCloud's existing markup and timing classes, but uses the same
+           visual language as the Spicetify lyrics page: glass surfaces, soft album colour,
+           masked scrolling, a clear active vocal, and deliberately quiet surrounding lines. */
+        :root {
+            --lc-vocal-active: 1;
+            --lc-vocal-idle: .48;
+            --lc-vocal-sung: .42;
+            --lc-vocal-background: .25;
+            --lc-lyric-radius: 18px;
+        }
+
+        #sc-lyrics {
+            isolation: isolate;
+            background:
+                radial-gradient(120% 80% at 50% -10%, rgba(255,255,255,.11), transparent 58%),
+                rgba(17, 18, 20, .72) !important;
+            border: 1px solid rgba(255,255,255,.10) !important;
+            border-radius: var(--lc-lyric-radius) !important;
+            box-shadow: 0 18px 55px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.055) !important;
+        }
+
+        #sc-lyrics::before,
+        #sc-ly-full::before {
+            content: "";
+            position: absolute;
+            inset: -14%;
+            z-index: -1;
+            pointer-events: none;
+            background:
+                radial-gradient(55% 45% at 15% 5%, rgba(98, 119, 255, .20), transparent 72%),
+                radial-gradient(50% 55% at 90% 100%, rgba(255, 77, 142, .16), transparent 74%);
+            filter: blur(34px) saturate(1.35);
+            opacity: .9;
+        }
+
+        #sc-lyrics .sc-ly-scroll,
+        .sc-lyf-lyrics .sc-ly-scroll {
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 82%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 82%, transparent 100%);
+            scroll-behavior: smooth;
+        }
+
+        #sc-lyrics .sc-ly-line,
+        .sc-lyf-lyrics .sc-ly-line {
+            margin-bottom: .78em;
+            line-height: 1.16;
+            letter-spacing: -.025em !important;
+            color: rgba(255,255,255,var(--lc-vocal-idle)) !important;
+            text-shadow: none;
+            transition: opacity .35s ease, color .35s ease, transform .5s cubic-bezier(.2,.9,.25,1), filter .5s ease;
+        }
+
+        #sc-lyrics .sc-ly-line.sc-past,
+        .sc-lyf-lyrics .sc-ly-line.sc-past {
+            color: rgba(255,255,255,var(--lc-vocal-sung)) !important;
+        }
+
+        #sc-lyrics .sc-ly-line.sc-active,
+        .sc-lyf-lyrics .sc-ly-line.sc-active {
+            color: rgba(255,255,255,var(--lc-vocal-active)) !important;
+            transform: scale(1.045) !important;
+            filter: none !important;
+            text-shadow: 0 0 28px rgba(255,255,255,.18);
+        }
+
+        #sc-lyrics .sc-ly-line.sc-active .sc-l,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-l {
+            background-image: linear-gradient(90deg, #fff calc(var(--p, 100) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 100) * 1.12% + 16%));
+        }
+
+        #sc-lyrics .sc-ly-line:not(.sc-active) .sc-w,
+        .sc-lyf-lyrics .sc-ly-line:not(.sc-active) .sc-w {
+            filter: none;
+        }
+
+        .sc-lyf-bg {
+            filter: blur(64px) saturate(1.55) brightness(calc(var(--lyf-brightness) * .92)) !important;
+            transform: scale(1.06);
+            opacity: .95;
+        }
+
+        #sc-ly-full {
+            background: #0b0c0e !important;
+            isolation: isolate;
+        }
+
+        .sc-lyf-stage {
+            gap: clamp(28px, 5vw, 92px);
+            padding-left: clamp(28px, 7vw, 120px);
+            padding-right: clamp(28px, 7vw, 120px);
+        }
+
+        .sc-lyf-art {
+            filter: drop-shadow(0 24px 55px rgba(0,0,0,.42));
+        }
+
+        .sc-lyf-cover img {
+            border-radius: var(--lc-lyric-radius);
+            box-shadow: 0 22px 60px rgba(0,0,0,.52), 0 0 0 1px rgba(255,255,255,.10);
+        }
+
+        .sc-lyf-title {
+            font-size: clamp(24px, 2.2vw, 38px) !important;
+            letter-spacing: -.035em;
+        }
+
+        .sc-lyf-artist {
+            color: rgba(255,255,255,.62);
+            letter-spacing: -.01em;
+        }
+
+        .sc-lyf-lyrics .sc-ly-scroll {
+            padding-top: 34cqh !important;
+            padding-bottom: 40cqh !important;
+        }
+
+        .sc-lyf-lyrics .sc-ly-line {
+            font-size: clamp(24px, 2.7cqw, 48px) !important;
+        }
+
+        @media (max-width: 820px) {
+            .sc-lyf-stage { gap: 22px; padding-left: 22px; padding-right: 22px; }
+            #sc-lyrics .sc-ly-line { font-size: 22px; }
+        }
     `);
 
     /* ---------- In-app navigation ----------
