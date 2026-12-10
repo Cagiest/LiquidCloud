@@ -7016,6 +7016,175 @@
             .sc-lyf-stage { gap: 22px; padding-left: 22px; padding-right: 22px; }
             #sc-lyrics .sc-ly-line { font-size: 22px; }
         }
+
+        /* 41. LiquidMusic page shell.
+           LiquidMusic is a whole-app material system, so the same treatment needs to reach
+           navigation, library, content cards, track lists, settings, and the player—not just lyrics. */
+        :root {
+            --lm-glass-thick: rgba(24, 25, 28, .70);
+            --lm-glass-regular: rgba(24, 25, 28, .58);
+            --lm-glass-thin: rgba(24, 25, 28, .42);
+            --lm-stroke: rgba(255,255,255,.095);
+            --lm-highlight: rgba(255,255,255,.075);
+            --lm-shadow: 0 16px 45px rgba(0,0,0,.30);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: -2;
+            background:
+                radial-gradient(80% 70% at 12% 0%, color-mix(in srgb, var(--sc-accent) 22%, transparent), transparent 70%),
+                radial-gradient(70% 75% at 100% 100%, rgba(255,255,255,.055), transparent 72%),
+                #0c0d0f;
+        }
+
+        #lc-top-bar,
+        #lc-left-bar,
+        #app > .l-container.l-content,
+        #sc-lyrics,
+        #sc-settings {
+            border-color: var(--lm-stroke) !important;
+            box-shadow: var(--lm-shadow), inset 0 1px 0 rgba(255,255,255,.045) !important;
+        }
+
+        #lc-top-bar {
+            background: var(--lm-glass-thick) !important;
+            backdrop-filter: blur(38px) saturate(165%) !important;
+            -webkit-backdrop-filter: blur(38px) saturate(165%) !important;
+        }
+
+        #lc-left-bar {
+            background: var(--lm-glass-thick) !important;
+            backdrop-filter: blur(34px) saturate(155%) !important;
+            -webkit-backdrop-filter: blur(34px) saturate(155%) !important;
+        }
+
+        #lc-left-bar .sc-sidebar-row {
+            border-radius: 13px;
+            color: rgba(255,255,255,.68);
+        }
+
+        #lc-left-bar .sc-sidebar-row:hover,
+        #lc-left-bar .sc-sidebar-row[aria-current="page"],
+        #lc-left-bar .sc-sidebar-row.sc-selected {
+            background: var(--lm-highlight) !important;
+            color: #fff !important;
+        }
+
+        #app > .l-container.l-content {
+            background: var(--lm-glass-regular) !important;
+            backdrop-filter: blur(28px) saturate(145%) !important;
+            -webkit-backdrop-filter: blur(28px) saturate(145%) !important;
+        }
+
+        #app > .l-container.l-content::before,
+        #app > .l-container.l-content::after {
+            pointer-events: none;
+        }
+
+        /* SoundCloud cards and list rows become the quiet, elevated surfaces used by LiquidMusic. */
+        .sc-card,
+        .sc-home-card,
+        .trackItem,
+        .soundList__item,
+        .userList__item,
+        .listenDetails__trackList > li,
+        .sc-sidebar-liked-box,
+        .sc-sidebar-thumb {
+            border-radius: 12px !important;
+        }
+
+        .sc-card,
+        .sc-home-card,
+        .listenDetails__trackList > li {
+            background: var(--lm-glass-thin) !important;
+            border: 1px solid transparent !important;
+            transition: background .22s ease, border-color .22s ease, transform .22s ease, box-shadow .22s ease;
+        }
+
+        .sc-card:hover,
+        .sc-home-card:hover,
+        .listenDetails__trackList > li:hover {
+            background: rgba(255,255,255,.085) !important;
+            border-color: var(--lm-stroke) !important;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 28px rgba(0,0,0,.22);
+        }
+
+        .trackItem,
+        .soundList__item {
+            border-bottom-color: rgba(255,255,255,.065) !important;
+        }
+
+        .trackItem:hover,
+        .soundList__item:hover {
+            background: rgba(255,255,255,.065) !important;
+        }
+
+        .sc-card img,
+        .sc-home-card img,
+        .trackItem img,
+        .soundList__item img {
+            border-radius: 10px !important;
+        }
+
+        /* Pills, search, menus and settings share one material language. */
+        .sc-top-search-wrap,
+        #sc-settings,
+        .sc-settings-section,
+        .sc-settings-row,
+        .sc-menu,
+        .sc-modal,
+        .sc-toast {
+            background: var(--lm-glass-thick) !important;
+            border-color: var(--lm-stroke) !important;
+            backdrop-filter: blur(26px) saturate(155%) !important;
+            -webkit-backdrop-filter: blur(26px) saturate(155%) !important;
+        }
+
+        .sc-top-search-wrap {
+            background: rgba(255,255,255,.075) !important;
+            border-color: rgba(255,255,255,.085) !important;
+        }
+
+        .sc-top-search-wrap:focus-within {
+            background: rgba(255,255,255,.12) !important;
+            border-color: color-mix(in srgb, var(--sc-accent) 65%, white) !important;
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 22%, transparent);
+        }
+
+        /* Floating LiquidMusic-style player pill. */
+        div.playControls {
+            filter: drop-shadow(0 16px 34px rgba(0,0,0,.35));
+        }
+
+        div.playControls section.playControls__inner,
+        .playControls__wrapper {
+            background: var(--lm-glass-thick) !important;
+            border: 1px solid var(--lm-stroke) !important;
+            border-radius: 18px !important;
+            backdrop-filter: blur(34px) saturate(165%) !important;
+            -webkit-backdrop-filter: blur(34px) saturate(165%) !important;
+        }
+
+        .playControls .sc-button-icon:hover,
+        .playControls button:hover,
+        .playControls a[role="button"]:hover {
+            background: rgba(255,255,255,.09) !important;
+            border-radius: 10px;
+        }
+
+        @media (prefers-reduced-transparency: reduce) {
+            #lc-top-bar, #lc-left-bar, #app > .l-container.l-content, #sc-lyrics, #sc-settings,
+            div.playControls section.playControls__inner, .playControls__wrapper {
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+                background: #17181b !important;
+            }
+        }
     `);
 
     /* ---------- In-app navigation ----------
