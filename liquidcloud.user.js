@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.35
+// @version      8.36
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8007,6 +8007,59 @@
         body:not(.sc-sidebar-is-expanded) #app {
             left: calc(var(--sc-left) - 2px) !important;
         }
+
+        /* 46. Playlist reference layout. */
+        .fullHero {
+            --sc-hero-art: 255px !important;
+        }
+        .fullHero__foreground {
+            min-height: 368px !important;
+            padding: 26px 28px 0 !important;
+            grid-template-columns: 255px 26px auto auto auto 1fr !important;
+            grid-template-rows: 1fr auto auto 92px !important;
+        }
+        .fullHero__artwork,
+        .fullHero__artwork .listenArtworkWrapper,
+        .fullHero__artwork .listenArtworkWrapper__artwork,
+        .fullHero__artwork .image,
+        .fullHero__artwork span.sc-artwork {
+            width: 255px !important;
+            height: 255px !important;
+            border-radius: 10px !important;
+        }
+        .fullHero .soundTitle__title,
+        .fullHero .soundTitle__title span {
+            font-size: clamp(42px, 4.2vw, 64px) !important;
+            line-height: 1.02 !important;
+        }
+        .fullHero__foreground::before { font-size: 14px !important; }
+        .fullHero .soundTitle__username,
+        .fullHero__tracksSummary .genericTrackCount > div,
+        .fullHero__info,
+        .fullHero__info time,
+        .fullHero__info span,
+        .fullHero__info a { font-size: 14px !important; }
+
+        .listenEngagement__footer .sc-button-group { gap: 18px !important; }
+        .listenEngagement__footer .sc-button { width: 42px !important; height: 42px !important; }
+
+        .sc-tp-head {
+            grid-template-columns: 42px minmax(260px, 1.6fr) 1.05fr 1fr 56px !important;
+            padding: 0 26px !important;
+        }
+        .sc-tp-row {
+            grid-template-columns: 42px minmax(260px, 1.6fr) 1.05fr 1fr 56px !important;
+            min-height: 62px !important;
+            padding: 0 26px !important;
+            border-bottom: 1px solid rgba(255,255,255,.10) !important;
+            border-radius: 0 !important;
+        }
+        .sc-tp-row:hover { background: rgba(255,255,255,.045) !important; }
+        .sc-tp-row .sc-row-title { font-size: 15px !important; }
+        .sc-tp-row .sc-row-artist,
+        .sc-tp-row .sc-row-album,
+        .sc-tp-row .sc-row-added,
+        .sc-tp-row .sc-row-duration { font-size: 13px !important; color: rgba(255,255,255,.62) !important; }
 
         /* Library rows: reserve the artwork column so titles never sit on top of covers. */
         #lc-left-bar.expanded .sc-sidebar-row {
