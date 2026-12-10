@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.19
+// @version      8.20
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -188,7 +188,7 @@
 
         /* Global SF Pro Normal Override */
         *, body, button, input, textarea, a, span, div {
-            font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-family: "Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
             font-weight: 400 !important;
         }
 
@@ -7021,12 +7021,13 @@
            LiquidMusic is a whole-app material system, so the same treatment needs to reach
            navigation, library, content cards, track lists, settings, and the player—not just lyrics. */
         :root {
-            --lm-glass-thick: rgba(24, 25, 28, .70);
-            --lm-glass-regular: rgba(24, 25, 28, .58);
-            --lm-glass-thin: rgba(24, 25, 28, .42);
-            --lm-stroke: rgba(255,255,255,.095);
-            --lm-highlight: rgba(255,255,255,.075);
-            --lm-shadow: 0 16px 45px rgba(0,0,0,.30);
+            --lm-bg-content: rgba(22,22,24,.62);
+            --lm-glass-thick: rgba(30,30,32,.55);
+            --lm-glass-regular: rgba(40,40,44,.50);
+            --lm-glass-thin: rgba(44,44,48,.82);
+            --lm-stroke: rgba(255,255,255,.08);
+            --lm-highlight: rgba(255,255,255,.18);
+            --lm-shadow: 0 8px 32px rgba(0,0,0,.35);
         }
 
         body::before {
