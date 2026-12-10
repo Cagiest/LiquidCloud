@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.28
+// @version      8.29
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7623,15 +7623,27 @@
             margin: 0 !important;
         }
 
-        /* 43. The SoundCloud page is the chrome here; the injected title bar was only a
-           diagnostic shell and creates a second navigation layer. Keep the three content
-           surfaces flush to the window instead. */
-        #lc-top-bar { display: none !important; }
-        html { --sc-bar-h: 0px !important; }
+        /* 43. The topbar is an invisible Spotify-style frame: it owns the controls and
+           keeps the content below it, but contributes no opaque panel of its own. */
+        html { --sc-bar-h: 64px !important; }
+        #lc-top-bar {
+            display: flex !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: var(--sc-bar-h) !important;
+            padding: 0 24px !important;
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        #lc-top-bar .sc-top-tool[title="Shop"] { display: none !important; }
         #lc-left-bar,
         #app,
         #sc-lyrics {
-            top: 10px !important;
+            top: calc(var(--sc-bar-h) + 16px) !important;
         }
         #app > .l-container.l-content {
             padding-top: 24px !important;
