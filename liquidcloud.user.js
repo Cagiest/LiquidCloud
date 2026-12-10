@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.30
+// @version      8.31
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7652,9 +7652,12 @@
         /* Spicetify's three columns breathe with a consistent 12px gutter. */
         body { --sc-panel-gap: 12px !important; }
         #app {
-            left: calc(var(--sc-left) + var(--sc-panel-gap)) !important;
+            left: calc(var(--sc-left) + 28px) !important;
             right: calc(var(--sc-right) + var(--sc-panel-gap)) !important;
+            scrollbar-width: none !important;
         }
+        #app::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+        #lc-left-bar { padding-top: 12px !important; padding-bottom: 12px !important; }
 
         /* Expanded library header and controls follow the Spicetify proportions. */
         #lc-left-bar.expanded .sc-lib-head {
@@ -7721,7 +7724,7 @@
 
         /* The hero action row shares the same left edge as the play button. */
         .listenEngagement__footer {
-            margin-left: 0 !important;
+            margin-left: 72px !important;
             justify-content: flex-start !important;
             gap: 14px !important;
         }
