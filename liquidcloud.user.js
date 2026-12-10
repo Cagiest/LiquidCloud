@@ -8161,6 +8161,92 @@
             justify-content: flex-start !important;
         }
 
+        /* Spotify playlist table: keep the number in its own left column, then use
+           title / album / date / duration columns. SoundCloud's play-count and like
+           affordances are intentionally removed from playlist rows to match Spotify. */
+        .listenDetails__trackList .trackItem {
+            grid-template-columns: 48px 40px minmax(280px, 1.8fr) minmax(420px, 2.2fr) !important;
+            min-height: 60px !important;
+            padding: 8px 22px 8px 0 !important;
+            gap: 14px !important;
+            border-bottom: 1px solid rgba(255,255,255,.12) !important;
+            border-radius: 0 !important;
+        }
+        .listenDetails__trackList .trackItem__numberWrapper {
+            width: 48px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            padding-right: 12px !important;
+            box-sizing: border-box !important;
+        }
+        .listenDetails__trackList .trackItem__number,
+        .listenDetails__trackList .trackItem__number .trackItem__separator {
+            display: inline !important;
+            width: auto !important;
+            white-space: nowrap !important;
+        }
+        .listenDetails__trackList .trackItem__image,
+        .listenDetails__trackList .trackItem__image img,
+        .listenDetails__trackList .trackItem__image .image,
+        .listenDetails__trackList .trackItem__image span.sc-artwork {
+            width: 40px !important;
+            height: 40px !important;
+        }
+        .listenDetails__trackList .trackItem__trackTitle,
+        .listenDetails__trackList .trackItem__title {
+            font-size: 15px !important;
+            line-height: 1.25 !important;
+            font-weight: 600 !important;
+        }
+        .listenDetails__trackList .trackItem__username { font-size: 13px !important; }
+        .listenDetails__trackList .trackItem__additional {
+            grid-column: 4 !important;
+            grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) 64px !important;
+            width: 100% !important;
+        }
+        .listenDetails__trackList .sc-tp-head {
+            grid-template-columns: 48px 40px minmax(280px, 1.8fr) minmax(420px, 2.2fr) !important;
+            min-height: 42px !important;
+            padding: 0 22px 0 0 !important;
+            gap: 14px !important;
+        }
+        .listenDetails__trackList .sc-tp-head .sc-row-right {
+            grid-column: 4 !important;
+            grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) 64px !important;
+            width: 100% !important;
+        }
+        .listenDetails__trackList .sc-tp-head .sc-row-album { grid-column: 1 !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-added { grid-column: 2 !important; padding-left: 0 !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur { grid-column: 3 !important; justify-self: end !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-plays,
+        .listenDetails__trackList .sc-tp-head .sc-row-like-slot { display: none !important; }
+        .listenDetails__trackList .trackItem__additional > .sc-button,
+        .listenDetails__trackList .trackItem__additional .trackItem__playCount,
+        .listenDetails__trackList .trackItem__additional .sc-button-like {
+            display: none !important;
+        }
+        .listenDetails__trackList .sc-track-album {
+            grid-column: 1 !important;
+            color: rgba(255,255,255,.62) !important;
+            font-size: 13px !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
+        .listenDetails__trackList .sc-track-added {
+            grid-column: 2 !important;
+            padding-left: 0 !important;
+            font-size: 13px !important;
+            color: rgba(255,255,255,.62) !important;
+        }
+        .listenDetails__trackList .sc-track-dur {
+            grid-column: 3 !important;
+            justify-self: end !important;
+            font-size: 13px !important;
+        }
+        .listenDetails__trackList .trackItem:hover { background: rgba(255,255,255,.065) !important; }
+
         /* 45. LiquidMusic player pill. */
         div.playControls section.playControls__inner {
             width: min(820px, calc(100vw - 36px)) !important;
@@ -9220,9 +9306,8 @@
             <span class="sc-tp-num">#</span>
             <span>Title</span>
             <div class="sc-row-right">
-                <span class="sc-row-plays">Plays</span>
+                <span class="sc-row-album">Album</span>
                 <span class="sc-row-added">Date added</span>
-                <span class="sc-row-like-slot"></span>
                 <span class="sc-row-dur">${ICONS.clock}</span>
             </div>
         `;
@@ -9321,6 +9406,13 @@
             const right = item.querySelector('.trackItem__additional');
             if (!title || !right) return;
             const trackPath = (title.getAttribute('href') || '').split('?')[0];
+            let album = right.querySelector('.sc-track-album');
+            if (!album) {
+                album = document.createElement('span');
+                album.className = 'sc-track-album';
+                right.prepend(album);
+            }
+            if (album.textContent !== title.textContent.trim()) album.textContent = title.textContent.trim();
             // when it was added (kept by LiquidCloud: see snapshotPlaylist)
             const trackId = data.ids.get(trackPath);
             const addedAt = (trackId && data.added && data.added[trackId]) || 0;
