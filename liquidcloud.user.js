@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.34
+// @version      8.35
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8006,6 +8006,29 @@
         }
         body:not(.sc-sidebar-is-expanded) #app {
             left: calc(var(--sc-left) - 2px) !important;
+        }
+
+        /* Library rows: reserve the artwork column so titles never sit on top of covers. */
+        #lc-left-bar.expanded .sc-sidebar-row {
+            padding-left: 8px !important;
+            padding-right: 8px !important;
+        }
+        #lc-left-bar.expanded .sc-sidebar-row .sc-sidebar-icon-box {
+            flex: 0 0 48px !important;
+            width: 48px !important;
+            height: 48px !important;
+            margin-right: 10px !important;
+        }
+        #lc-left-bar.expanded .sc-sidebar-row .sc-sidebar-text-wrap {
+            min-width: 0 !important;
+            flex: 1 1 auto !important;
+        }
+
+        /* Playlist actions share the play button's baseline. */
+        .listenEngagement__footer {
+            margin: -56px 0 24px 72px !important;
+            align-self: flex-start !important;
+            justify-content: flex-start !important;
         }
 
         /* 45. LiquidMusic player pill. */
