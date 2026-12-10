@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.36
+// @version      8.37
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8008,6 +8008,21 @@
             left: calc(var(--sc-left) - 2px) !important;
         }
 
+        /* 47. Lift the playlist hero into the reference position. The content shell already
+           owns the panel padding; the hero must not add a second vertical band on top. */
+        .fullListenHero {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+        .fullHero__foreground {
+            transform: translate(-28px, -78px) !important;
+            width: calc(100% + 28px) !important;
+            margin-bottom: -78px !important;
+            min-height: 340px !important;
+            padding-top: 0 !important;
+            grid-template-rows: 1fr auto auto 72px !important;
+        }
+
         /* 46. Playlist reference layout. */
         .fullHero {
             --sc-hero-art: 255px !important;
@@ -8060,6 +8075,17 @@
         .sc-tp-row .sc-row-album,
         .sc-tp-row .sc-row-added,
         .sc-tp-row .sc-row-duration { font-size: 13px !important; color: rgba(255,255,255,.62) !important; }
+
+        /* Final hero position after the playlist reference rules above. */
+        .fullListenHero { margin-top: 0 !important; padding-top: 0 !important; }
+        .fullHero__foreground {
+            transform: translate(-28px, -78px) !important;
+            width: calc(100% + 28px) !important;
+            margin-bottom: -78px !important;
+            min-height: 340px !important;
+            padding-top: 0 !important;
+            grid-template-rows: 1fr auto auto 72px !important;
+        }
 
         /* Library rows: reserve the artwork column so titles never sit on top of covers. */
         #lc-left-bar.expanded .sc-sidebar-row {
