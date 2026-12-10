@@ -1,9 +1,10 @@
 // ==UserScript==
 // @name         LiquidCloud Dev Loader
 // @namespace    https://github.com/Cagiest/LiquidCloud
-// @version      1.0.1
+// @version      1.0.2
 // @description  Development loader for the current LiquidCloud userscript build.
 // @match        https://soundcloud.com/*
+// @match        https://open.spotify.com/*
 // @run-at       document-start
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
