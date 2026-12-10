@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud Dev Loader
 // @namespace    https://github.com/Cagiest/LiquidCloud
-// @version      1.0.2
+// @version      1.0.3
 // @description  Development loader for the current LiquidCloud userscript build.
 // @match        https://soundcloud.com/*
 // @match        https://open.spotify.com/*
@@ -14,7 +14,9 @@
 (function () {
     'use strict';
 
-    const SOURCE = 'https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js';
+    // Pin the loader to the verified build commit. GitHub's branch endpoint can
+    // remain CDN-cached after a push, while an immutable commit URL updates immediately.
+    const SOURCE = 'https://raw.githubusercontent.com/Cagiest/LiquidCloud/43c7ff5afca42c5f57c44af119c5a09fc46755b0/liquidcloud.user.js';
     const FLAG = '__LIQUIDCLOUD_DEV_LOADER__';
 
     const load = () => {
