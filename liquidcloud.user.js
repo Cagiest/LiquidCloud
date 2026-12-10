@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.26
+// @version      8.27
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7559,6 +7559,69 @@
         #app {
             left: calc(var(--sc-left) + 10px) !important;
         }
+
+        /* LiquidMusic top toolbar geometry. */
+        #lc-top-bar {
+            background: linear-gradient(100deg, rgba(58, 15, 31, .74), rgba(18, 18, 24, .82) 48%, rgba(77, 45, 18, .68)) !important;
+            border-bottom-color: rgba(255,255,255,.10) !important;
+            box-shadow: 0 8px 30px rgba(0,0,0,.22) !important;
+        }
+        .sc-top-left,
+        .sc-top-nav-right,
+        .sc-top-center,
+        .sc-top-history {
+            display: flex !important;
+            align-items: center !important;
+        }
+
+        .sc-top-left { gap: 8px !important; }
+        .sc-top-center { position: absolute; left: 50%; transform: translateX(-50%); gap: 10px; }
+        .sc-top-history {
+            height: 40px;
+            padding: 0 4px;
+            border-radius: 999px;
+            background: rgba(44,44,48,.54);
+            border: 1px solid rgba(255,255,255,.08);
+        }
+
+        .sc-top-more,
+        .sc-top-history-btn,
+        .sc-top-tool,
+        .sc-top-home {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: rgba(235,235,245,.72);
+            font-size: 23px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .sc-top-more { width: 30px; font-size: 18px; letter-spacing: 2px; }
+        .sc-top-history-btn { width: 32px; font-size: 34px; line-height: 1; }
+        .sc-top-tool { background: rgba(44,44,48,.54); border: 1px solid rgba(255,255,255,.08); }
+        .sc-top-home { background: rgba(44,44,48,.72); border: 1px solid rgba(255,255,255,.10); }
+        .sc-top-home svg { width: 20px; height: 20px; }
+        .sc-top-tool svg { width: 19px; height: 19px; }
+        .sc-top-profile-btn { margin-left: 2px !important; padding: 3px !important; }
+        .sc-top-profile-name { display: none !important; }
+        .sc-top-profile-btn img { width: 32px !important; height: 32px !important; }
+        .sc-top-more:hover,
+        .sc-top-history-btn:hover,
+        .sc-top-tool:hover,
+        .sc-top-home:hover { background: rgba(255,255,255,.12); color: #fff; }
+
+        .sc-top-center .sc-top-search-wrap {
+            width: min(520px, 38vw) !important;
+            height: 40px !important;
+            margin: 0 !important;
+        }
     `);
 
     /* ---------- In-app navigation ----------
@@ -12453,17 +12516,17 @@
             topBar.id = 'lc-top-bar';
             topBar.innerHTML = `
                 <div class="sc-top-left">
-                    <a href="/discover" class="sc-top-logo" title="Home">
-                        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><rect x="1" y="17" width="1.6" height="6" rx="0.8"/><rect x="4" y="15" width="1.6" height="8" rx="0.8"/><rect x="7" y="13" width="1.6" height="10" rx="0.8"/><rect x="10" y="14" width="1.6" height="9" rx="0.8"/><rect x="13" y="11" width="1.6" height="12" rx="0.8"/><path d="M16.2 10.4c1-.5 2.1-.8 3.3-.8 3.8 0 6.9 2.9 7.2 6.6.4-.1.8-.2 1.3-.2 2.200 0 4 1.800 4 4s-1.800 4-4 4H16.200z"/></svg>
-                    </a>
-                    <a href="/signin" class="sc-top-profile-btn" title="Profile">
-                        <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" id="sc-user-profile-img" />
-                        <span class="sc-top-profile-name">Sign in</span>
-                    </a>
+                    <button type="button" class="sc-top-more" title="More">•••</button>
+                    <div class="sc-top-history"><button type="button" class="sc-top-history-btn" data-nav="back" title="Back">‹</button><button type="button" class="sc-top-history-btn" data-nav="forward" title="Forward">›</button></div>
+                    <button type="button" class="sc-top-tool" title="Shop">${strokeIcon('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"/>')}</button>
+                    <button type="button" class="sc-top-tool" title="Music">${strokeIcon('<path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/>')}</button>
                 </div>
-                <div class="sc-top-search-wrap">
+                <div class="sc-top-center">
+                    <a href="/discover" class="sc-top-home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg></a>
+                    <div class="sc-top-search-wrap">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#b3b3b3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     <input type="text" id="sc-custom-search-input" placeholder="What do you want to play?" />
+                </div>
                 </div>
                 <div class="sc-top-nav-right">
                     <button type="button" class="sc-top-icon" data-act="import" title="Import music from another app">${strokeIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>')}</button>
@@ -12474,6 +12537,14 @@
                 </div>
             `;
             document.body.appendChild(topBar);
+            const profile = document.createElement('a');
+            profile.href = '/signin';
+            profile.className = 'sc-top-profile-btn';
+            profile.title = 'Profile';
+            profile.innerHTML = '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" id="sc-user-profile-img" /><span class="sc-top-profile-name">Sign in</span>';
+            topBar.querySelector('.sc-top-nav-right').appendChild(profile);
+            topBar.querySelector('[data-nav="back"]').addEventListener('click', () => window.history.back());
+            topBar.querySelector('[data-nav="forward"]').addEventListener('click', () => window.history.forward());
             topBar.querySelector('[data-act="import"]').addEventListener('click', openImportDialog);
             topBar.querySelector('[data-act="settings"]').addEventListener('click', () => toggleSettings());
             topBar.querySelector('[data-act="notes"]').addEventListener('click', () => toggleNotes());
