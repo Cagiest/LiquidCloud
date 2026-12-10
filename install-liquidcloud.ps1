@@ -8,7 +8,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-$SourceRoot = $PSScriptRoot
+$SourceRoot = if ($PSScriptRoot) { $PSScriptRoot } else { '' }
 $Portable = Join-Path $InstallRoot 'Spotify Portable'
 $Overlay = Join-Path $InstallRoot "Pretzel's Lyrics Overlay.exe"
 $Bridged = Join-Path $InstallRoot 'Bridged Spices.exe'
@@ -23,9 +23,9 @@ function Fail([string]$Text) { throw $Text }
 function Get-Asset([string]$Relative) {
     $dest = Join-Path $AssetRoot $Relative
     if (Test-Path $dest) { return $dest }
-    $local = Join-Path $SourceRoot ('installer-assets\' + $Relative)
+    $local = if ($SourceRoot) { Join-Path $SourceRoot ('installer-assets\' + $Relative) } else { '' }
     New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
-    if (Test-Path $local) { Copy-Item -LiteralPath $local -Destination $dest -Force; return $dest }
+    if ($local -and (Test-Path $local)) { Copy-Item -LiteralPath $local -Destination $dest -Force; return $dest }
     $url = $AssetBase + '/' + ($Relative -replace '\\','/' -replace ' ','%20')
     Write-Host "    Downloading $Relative" -ForegroundColor DarkGray
     Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $dest
