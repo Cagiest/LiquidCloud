@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.27
+// @version      8.28
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7621,6 +7621,47 @@
             width: min(520px, 38vw) !important;
             height: 40px !important;
             margin: 0 !important;
+        }
+
+        /* 43. The SoundCloud page is the chrome here; the injected title bar was only a
+           diagnostic shell and creates a second navigation layer. Keep the three content
+           surfaces flush to the window instead. */
+        #lc-top-bar { display: none !important; }
+        html { --sc-bar-h: 0px !important; }
+        #lc-left-bar,
+        #app,
+        #sc-lyrics {
+            top: 10px !important;
+        }
+        #app > .l-container.l-content {
+            padding-top: 24px !important;
+        }
+
+        /* Match the library's quieter, evenly spaced list rhythm. */
+        #lc-left-bar.expanded .sc-lib-chips { margin-bottom: 12px !important; }
+        #lc-left-bar.expanded .sc-sidebar-row {
+            height: 62px !important;
+            margin-top: 2px !important;
+            margin-bottom: 2px !important;
+        }
+
+        /* The hero action row shares the same left edge as the play button. */
+        .listenEngagement__footer {
+            margin-left: 0 !important;
+            justify-content: flex-start !important;
+            gap: 14px !important;
+        }
+
+        /* One visible glass surface for the player; the wrapper is only a layout container. */
+        div.playControls .playControls__wrapper {
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+        }
+        div.playControls section.playControls__inner {
+            border-radius: 999px !important;
         }
     `);
 
