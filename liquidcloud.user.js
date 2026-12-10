@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.37
+// @version      8.38
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -8085,6 +8085,12 @@
             min-height: 340px !important;
             padding-top: 0 !important;
             grid-template-rows: 1fr auto auto 72px !important;
+        }
+        .fullListenHero {
+            background: linear-gradient(to bottom,
+                color-mix(in srgb, var(--sc-accent, #e8344e) 16%, rgba(255,255,255,.12)) 0,
+                rgba(255,255,255,.055) 250px,
+                rgba(255,255,255,0) 330px) !important;
         }
 
         /* Library rows: reserve the artwork column so titles never sit on top of covers. */
