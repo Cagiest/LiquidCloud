@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.21
+// @version      8.22
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7403,6 +7403,96 @@
             background: rgba(255,255,255,.09) !important;
             transform: translateY(-2px);
         }
+
+        /* Now Playing card above the lyrics stream, matching LiquidMusic's right panel. */
+        .sc-ly-npv {
+            position: absolute;
+            z-index: 3;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 22px 22px 0;
+            background: linear-gradient(to bottom, rgba(30,30,32,.98) 0%, rgba(30,30,32,.90) 76%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .sc-ly-npv-top,
+        .sc-ly-npv-tabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: rgba(235,235,245,.62);
+            font-size: 12px;
+            font-weight: 600 !important;
+            letter-spacing: .01em;
+        }
+
+        .sc-ly-npv-more {
+            pointer-events: auto;
+            border: 0;
+            background: transparent;
+            color: rgba(235,235,245,.65);
+            font-size: 16px;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }
+
+        .sc-ly-npv-art {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1;
+            margin: 14px 0 16px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: rgba(255,255,255,.06);
+            box-shadow: 0 16px 34px rgba(0,0,0,.34);
+        }
+
+        .sc-ly-npv-title {
+            overflow: hidden;
+            color: #fff;
+            font-size: 22px;
+            font-weight: 700 !important;
+            letter-spacing: -.03em;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sc-ly-npv-artist {
+            margin-top: 4px;
+            overflow: hidden;
+            color: rgba(235,235,245,.60);
+            font-size: 13px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sc-ly-npv-tabs {
+            justify-content: flex-start;
+            gap: 10px;
+            margin-top: 22px;
+            color: #fff;
+        }
+
+        .sc-ly-npv-rule {
+            height: 1px;
+            flex: 1;
+            background: rgba(255,255,255,.12);
+        }
+
+        #sc-lyrics .sc-ly-body {
+            inset: 360px 0 0;
+        }
+
+        #sc-lyrics .sc-ly-body .sc-ly-scroll {
+            padding-top: 30vh;
+        }
+
+        @media (max-height: 800px) {
+            .sc-ly-npv-art { width: 42%; }
+            .sc-ly-npv { padding-bottom: 8px; }
+            #sc-lyrics .sc-ly-body { inset: 250px 0 0; }
+        }
     `);
 
     /* ---------- In-app navigation ----------
@@ -8745,6 +8835,13 @@
             panel = document.createElement('div');
             panel.id = 'sc-lyrics';
             panel.innerHTML = `
+                <div class="sc-ly-npv">
+                    <div class="sc-ly-npv-top"><span>Now Playing</span><button type="button" class="sc-ly-npv-more" aria-label="More options">•••</button></div>
+                    <img class="sc-ly-npv-art" alt="" />
+                    <div class="sc-ly-npv-title"></div>
+                    <div class="sc-ly-npv-artist"></div>
+                    <div class="sc-ly-npv-tabs"><span>Lyrics</span><span class="sc-ly-npv-rule"></span></div>
+                </div>
                 <div class="sc-ly-body"></div>
                 <button type="button" class="sc-ly-fs-btn" title="Full screen lyrics">${strokeIcon('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>')}</button>
             `;
@@ -8753,6 +8850,17 @@
             document.body.appendChild(panel);
         }
         return panel;
+    };
+
+    const updateLyricsPanelMeta = (np) => {
+        const panel = lyricsPanel();
+        const art = document.querySelector('.playControls__soundBadge .playbackSoundBadge__avatar span.sc-artwork');
+        const m = art && window.getComputedStyle(art).backgroundImage.match(/url\(["']?(.+?)["']?\)/);
+        const url = m ? m[1].replace(/-t\d+x\d+/, '-t500x500') : '';
+        const image = panel.querySelector('.sc-ly-npv-art');
+        if (image && image.src !== url) image.src = url;
+        panel.querySelector('.sc-ly-npv-title').textContent = np ? (cleanTitle(np.title) || np.title) : 'Nothing playing';
+        panel.querySelector('.sc-ly-npv-artist').textContent = np ? np.artist : '';
     };
 
     // Every place lyrics are drawn: the side panel, plus the fullscreen view while it is open
@@ -10427,6 +10535,7 @@
         lyricsPanel();
         updateLyricsFullMeta();
         const np = nowPlaying();
+        updateLyricsPanelMeta(np);
         if (!np || !np.title) {
             if (lyrics.key !== '') { lyrics.key = ''; lyrics.lines = null; showLyrics('Play something to see its lyrics'); }
             return;
