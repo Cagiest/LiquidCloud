@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud Dev Loader
 // @namespace    https://github.com/Cagiest/LiquidCloud
-// @version      1.0.0
+// @version      1.0.1
 // @description  Development loader for the current LiquidCloud userscript build.
 // @match        https://soundcloud.com/*
 // @run-at       document-start
@@ -29,11 +29,11 @@
                     window[FLAG] = false;
                     return;
                 }
-                const script = document.createElement('script');
-                script.dataset.liquidcloudDev = 'true';
-                script.textContent = `${response.responseText}\n//# sourceURL=${url}`;
-                (document.head || document.documentElement).appendChild(script);
-                script.remove();
+                // Run the fetched build in Tampermonkey's sandbox so its GM_* APIs,
+                // storage and cross-origin request helpers remain available. Injecting
+                // a <script> tag would move it into SoundCloud's page context and make
+                // those APIs disappear, leaving the native site unchanged.
+                (0, eval)(`${response.responseText}\n//# sourceURL=${url}`);
                 console.info('[LiquidCloud Dev Loader] loaded', url);
             },
             onerror(error) {
