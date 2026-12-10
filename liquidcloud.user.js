@@ -7988,6 +7988,16 @@
             z-index: 3 !important;
             top: auto !important;
         }
+
+        /* 44. Final panel geometry: keep the glass surfaces themselves separated. */
+        #app { background: transparent !important; }
+        #app > .l-container.l-content {
+            margin-left: 14px !important;
+            margin-right: 14px !important;
+            width: calc(100% - 28px) !important;
+        }
+        #app::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+        #app { scrollbar-width: none !important; }
     `);
 
     /* ---------- In-app navigation ----------
