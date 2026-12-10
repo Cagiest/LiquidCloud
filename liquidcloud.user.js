@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.29
+// @version      8.30
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7649,6 +7649,68 @@
             padding-top: 24px !important;
         }
 
+        /* Spicetify's three columns breathe with a consistent 12px gutter. */
+        body { --sc-panel-gap: 12px !important; }
+        #app {
+            left: calc(var(--sc-left) + var(--sc-panel-gap)) !important;
+            right: calc(var(--sc-right) + var(--sc-panel-gap)) !important;
+        }
+
+        /* Expanded library header and controls follow the Spicetify proportions. */
+        #lc-left-bar.expanded .sc-lib-head {
+            padding: 0 52px 0 12px !important;
+            position: relative !important;
+        }
+        #lc-left-bar.expanded .sc-lib-toggle {
+            padding-left: 0 !important;
+            gap: 0 !important;
+        }
+        #lc-left-bar.expanded .sc-lib-toggle svg { display: none !important; }
+        #lc-left-bar.expanded .sc-lib-toggle span {
+            font-size: 28px !important;
+            letter-spacing: -.04em !important;
+        }
+        #lc-left-bar.expanded .sc-lib-create {
+            margin-right: 0 !important;
+            height: 40px !important;
+            padding: 0 14px !important;
+        }
+        .sc-lib-tools {
+            display: flex !important;
+            align-items: center !important;
+            width: 100% !important;
+            height: 44px !important;
+            padding: 0 14px !important;
+            box-sizing: border-box !important;
+            color: rgba(255,255,255,.62) !important;
+        }
+        .sc-lib-tools button {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 28px !important;
+            height: 28px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            color: inherit !important;
+            cursor: pointer !important;
+        }
+        #lc-left-bar:not(.expanded) .sc-lib-tools { display: none !important; }
+        .sc-lib-tools svg { width: 20px !important; height: 20px !important; }
+        .sc-lib-recents {
+            margin-left: auto !important;
+            font-size: 14px !important;
+            font-weight: 600 !important;
+        }
+        .sc-lib-sort { margin-left: 6px !important; }
+        #lc-left-bar.expanded .sc-sidebar-row {
+            width: calc(100% - 24px) !important;
+            height: 62px !important;
+            margin: 2px 12px !important;
+            border-radius: 12px !important;
+        }
+
         /* Match the library's quieter, evenly spaced list rhythm. */
         #lc-left-bar.expanded .sc-lib-chips { margin-bottom: 12px !important; }
         #lc-left-bar.expanded .sc-sidebar-row {
@@ -12644,6 +12706,11 @@
                 <div class="sc-lib-chips">
                     <button type="button" data-filter="playlist">Playlists</button>
                     <button type="button" data-filter="artist">Artists</button>
+                </div>
+                <div class="sc-lib-tools" aria-label="Library view controls">
+                    <button type="button" class="sc-lib-search" title="Search library">${strokeIcon('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>')}</button>
+                    <span class="sc-lib-recents">Recents</span>
+                    <button type="button" class="sc-lib-sort" title="Change library sort">${strokeIcon('<path d="M4 6h16M4 12h16M4 18h10"/>')}</button>
                 </div>
                 <a class="sc-sidebar-row" href="/you/likes" data-type="playlist">
                     <div class="sc-sidebar-icon-box">
