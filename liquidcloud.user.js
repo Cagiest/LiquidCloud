@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.20
+// @version      8.21
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7335,6 +7335,73 @@
             min-height: 36px;
             border-radius: 999px !important;
             background: rgba(120,120,128,.18) !important;
+        }
+
+        /* Route-specific surfaces: the shell stays LiquidMusic-like while SoundCloud's
+           playlist/search/artist content keeps its native information hierarchy. */
+        #lc-dynamic-bg {
+            filter: blur(calc(var(--sc-bg-blur, 80) * 1px)) saturate(1.55) brightness(.48) !important;
+            transform: scale(1.08);
+        }
+
+        .listenDetails,
+        .listenDetails__trackList,
+        .userMain__content,
+        .userMain__content .soundList {
+            background: transparent !important;
+        }
+
+        .listenDetails__trackList > li,
+        .listenDetails__trackList .trackItem {
+            min-height: 56px !important;
+            margin: 2px 0 !important;
+            padding-top: 6px !important;
+            padding-bottom: 6px !important;
+            border: 1px solid transparent !important;
+            border-radius: 10px !important;
+            transition: background .18s ease, border-color .18s ease !important;
+        }
+
+        .listenDetails__trackList > li:hover,
+        .listenDetails__trackList .trackItem:hover,
+        .listenDetails__trackList .trackItem.m-active {
+            background: rgba(255,255,255,.075) !important;
+            border-color: rgba(255,255,255,.08) !important;
+        }
+
+        .listenDetails__trackList .trackItem__number,
+        .listenDetails__trackList .trackItem__title,
+        .listenDetails__trackList .trackItem__username,
+        .listenDetails__trackList .trackItem__additional {
+            color: rgba(255,255,255,.82) !important;
+        }
+
+        .listenDetails__trackList .trackItem__title {
+            font-size: 14px !important;
+            font-weight: 600 !important;
+            letter-spacing: -.01em !important;
+        }
+
+        .listenDetails__trackList .trackItem__username,
+        .listenDetails__trackList .trackItem__meta,
+        .listenDetails__trackList .trackItem__duration {
+            color: rgba(235,235,245,.58) !important;
+            font-size: 12px !important;
+        }
+
+        .sc-tile,
+        .sc-pop-col,
+        .sc-artist-popular,
+        .sc-artist-fans {
+            border-radius: 14px !important;
+            background: rgba(44,44,48,.48) !important;
+            border: 1px solid rgba(255,255,255,.06) !important;
+            box-shadow: 0 8px 28px rgba(0,0,0,.18) !important;
+        }
+
+        .sc-tile:hover {
+            background: rgba(255,255,255,.09) !important;
+            transform: translateY(-2px);
         }
     `);
 
