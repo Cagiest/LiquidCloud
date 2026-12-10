@@ -36,6 +36,7 @@ Get-Asset 'spicetify-compat.js' $Extension
 
 $configCandidates = @(
     $SpicetifyConfig,
+    'C:\presl\Lyrics\Spotify Portable\Data\Spicetify',
     (Join-Path $env:APPDATA 'spicetify'),
     (Join-Path $env:LOCALAPPDATA 'spicetify'),
     (Join-Path $env:APPDATA 'Spotify\Spicetify'),
