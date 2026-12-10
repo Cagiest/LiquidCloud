@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.38
+// @version      8.39
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -26,6 +26,13 @@
 
 (function() {
     'use strict';
+
+    // The regular Tampermonkey install and the development loader can coexist.
+    // Keep the page singleton so a loader refresh never creates duplicate panels,
+    // observers, timers, or player controls.
+    const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+    if (pageWindow.__LIQUIDCLOUD_ACTIVE__) return;
+    pageWindow.__LIQUIDCLOUD_ACTIVE__ = true;
 
     /* On Spotify's web player LiquidCloud does one thing only: it tells Pretzel's Lyrics Overlay on this computer
        which track is playing. Windows only gets the song's name from the browser, and finding the Spotify track
