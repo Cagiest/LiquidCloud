@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.31
+// @version      8.32
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7655,8 +7655,14 @@
             left: calc(var(--sc-left) + 28px) !important;
             right: calc(var(--sc-right) + var(--sc-panel-gap)) !important;
             scrollbar-width: none !important;
+            background: transparent !important;
         }
         #app::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+        #app > .l-container.l-content {
+            margin-left: 12px !important;
+            margin-right: 12px !important;
+            width: calc(100% - 24px) !important;
+        }
         #lc-left-bar { padding-top: 12px !important; padding-bottom: 12px !important; }
 
         /* Expanded library header and controls follow the Spicetify proportions. */
@@ -7739,6 +7745,248 @@
         }
         div.playControls section.playControls__inner {
             border-radius: 999px !important;
+        }
+        /* 42. LiquidMusic parity pass: library chips, playlist header, track table and the Now Playing column
+               laid out like LiquidMusic on Spotify. */
+
+        /* Library: compact filter chips that size to their label */
+        #lc-left-bar.expanded .sc-lib-chips {
+            display: flex !important;
+            justify-content: flex-start !important;
+            gap: 8px !important;
+            width: auto !important;
+            padding: 0 16px !important;
+            margin: 2px 0 10px !important;
+        }
+        #lc-left-bar.expanded .sc-lib-chips button {
+            flex: 0 0 auto !important;
+            width: auto !important;
+            height: 32px !important;
+            padding: 0 12px !important;
+            border-radius: 999px !important;
+            background: rgba(255,255,255,.08) !important;
+            color: #fff !important;
+            font-size: 13px !important;
+            font-weight: 600 !important;
+        }
+        #lc-left-bar.expanded .sc-lib-chips button:hover { background: rgba(255,255,255,.14) !important; }
+        #lc-left-bar[data-filter="playlist"] .sc-lib-chips button[data-filter="playlist"],
+        #lc-left-bar[data-filter="artist"] .sc-lib-chips button[data-filter="artist"] {
+            background: #fff !important;
+            color: #000 !important;
+        }
+        #lc-left-bar.expanded .sc-sidebar-row {
+            height: 56px !important;
+            margin: 0 8px !important;
+            width: calc(100% - 16px) !important;
+            padding: 0 8px !important;
+            border-radius: 8px !important;
+        }
+        #lc-left-bar.expanded .sc-sidebar-row .sc-sidebar-icon-box,
+        #lc-left-bar.expanded .sc-sidebar-row img {
+            width: 48px !important;
+            height: 48px !important;
+            border-radius: 6px !important;
+        }
+        #lc-left-bar .sc-sidebar-title { font-size: 14px !important; font-weight: 500 !important; }
+        #lc-left-bar .sc-sidebar-item-sub { font-size: 12.5px !important; color: rgba(255,255,255,.6) !important; }
+        #lc-left-bar .sc-sidebar-row[aria-current="page"],
+        #lc-left-bar .sc-sidebar-row.sc-selected {
+            background: color-mix(in srgb, var(--sc-accent, #e8344e) 16%, rgba(255,255,255,.08)) !important;
+        }
+        #lc-left-bar .sc-sidebar-row[aria-current="page"] .sc-sidebar-title,
+        #lc-left-bar .sc-sidebar-row.sc-selected .sc-sidebar-title {
+            color: color-mix(in srgb, var(--sc-accent, #e8344e) 55%, #fff) !important;
+        }
+
+        /* Playlist header: a lighter band behind the artwork that fades into the list */
+        .fullListenHero {
+            margin: -25px -35px 0 !important;
+            padding: 25px 35px 0 !important;
+            border-radius: 20px 20px 0 0 !important;
+            background: linear-gradient(to bottom,
+                color-mix(in srgb, var(--sc-accent, #e8344e) 12%, rgba(255,255,255,.12)) 0%,
+                rgba(255,255,255,.07) 75%,
+                rgba(255,255,255,.02) 100%) !important;
+        }
+        .fullListenHero .listenArtworkWrapper,
+        .fullListenHero .listenArtworkWrapper .image,
+        .fullListenHero .listenArtworkWrapper .sc-artwork {
+            border-radius: 6px !important;
+        }
+        .fullListenHero .listenArtworkWrapper {
+            box-shadow: 0 8px 40px rgba(0,0,0,.5) !important;
+        }
+
+        /* Action row: a big play button, then roomy outline icons */
+        .listenEngagement__footer {
+            margin-left: 80px !important;
+            gap: 20px !important;
+        }
+        .listenEngagement__footer .sc-button-group {
+            display: flex !important;
+            gap: 14px !important;
+        }
+        .listenEngagement__footer .sc-button {
+            width: 40px !important;
+            height: 40px !important;
+            background: transparent !important;
+            border: 0 !important;
+            color: rgba(255,255,255,.72) !important;
+        }
+        .listenEngagement__footer .sc-button:hover { color: #fff !important; transform: scale(1.06); }
+        .listenEngagement__footer .sc-button-group .sc-button > div {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            width: 40px !important;
+            height: 40px !important;
+        }
+        .listenEngagement__footer .sc-button-group .sc-button svg {
+            width: 20px !important;
+            height: 20px !important;
+            transform: scale(1.3) !important;
+        }
+
+        /* Track table: sentence-case column labels over a hairline, Spotify-sized rows */
+        .sc-tp-head {
+            height: 36px !important;
+            margin-bottom: 8px !important;
+            border-bottom: 1px solid rgba(255,255,255,.10) !important;
+            color: rgba(255,255,255,.6) !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+        }
+        .sc-tp-head *,
+        .sc-tp-head .sc-row-plays,
+        .sc-tp-head .sc-row-added {
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            color: rgba(255,255,255,.6) !important;
+        }
+        .listenDetails__trackList .trackItem,
+        .trackList__item {
+            border-radius: 6px !important;
+        }
+        .listenDetails__trackList .trackItem:hover,
+        .trackList__item:hover {
+            background: rgba(255,255,255,.07) !important;
+        }
+        .listenDetails__trackList .trackItem__title {
+            font-size: 15px !important;
+            font-weight: 400 !important;
+            color: #fff !important;
+        }
+        .listenDetails__trackList .trackItem__username {
+            font-size: 13px !important;
+            color: rgba(255,255,255,.6) !important;
+        }
+        .listenDetails__trackList .trackItem__number {
+            font-size: 15px !important;
+            color: rgba(255,255,255,.6) !important;
+        }
+
+        /* Now Playing column: one scrolling column of cards instead of a fixed header over the lyrics */
+        #sc-lyrics {
+            display: flex !important;
+            flex-direction: column !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            scrollbar-width: none !important;
+            box-sizing: border-box !important;
+            padding: 0 14px 14px !important;
+        }
+        #sc-lyrics::-webkit-scrollbar { display: none; }
+        #sc-lyrics .sc-ly-npv {
+            position: static !important;
+            flex: 0 0 auto !important;
+            padding: 18px 2px 0 !important;
+            background: none !important;
+            pointer-events: auto !important;
+        }
+        #sc-lyrics .sc-ly-npv-top {
+            color: #fff !important;
+            font-size: 15px !important;
+            font-weight: 700 !important;
+            letter-spacing: -.01em !important;
+        }
+        #sc-lyrics .sc-ly-npv-art {
+            margin: 14px 0 18px !important;
+            border-radius: 10px !important;
+            box-shadow: 0 10px 30px rgba(0,0,0,.35) !important;
+        }
+        #sc-lyrics .sc-ly-npv-title {
+            font-size: 24px !important;
+            font-weight: 800 !important;
+            letter-spacing: -.02em !important;
+            line-height: 1.2 !important;
+        }
+        #sc-lyrics .sc-ly-npv-artist {
+            margin-top: 2px !important;
+            font-size: 15px !important;
+            color: color-mix(in srgb, var(--sc-accent, #e8344e) 60%, #fff) !important;
+        }
+        #sc-lyrics .sc-ly-npv-tabs { display: none !important; }
+
+        /* the lyrics card */
+        #sc-lyrics .sc-ly-body {
+            position: relative !important;
+            inset: auto !important;
+            flex: 1 0 320px !important;
+            margin-top: 18px !important;
+            border-radius: 14px !important;
+            overflow: hidden !important;
+            background: color-mix(in srgb, var(--sc-accent, #e8344e) 22%, rgba(255,255,255,.06)) !important;
+            container-type: size;
+        }
+        #sc-lyrics .sc-ly-body::before {
+            content: "Lyrics";
+            position: absolute;
+            z-index: 2;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 18px 26px;
+            color: #fff;
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(to bottom, color-mix(in srgb, var(--sc-accent, #e8344e) 18%, #1c1c1e) 55%, transparent);
+            border-radius: 14px 14px 0 0;
+            pointer-events: none;
+        }
+        #sc-lyrics .sc-ly-body .sc-ly-scroll {
+            padding: 38cqh 20px 55cqh !important;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%) !important;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%) !important;
+        }
+        #sc-lyrics.sc-ly-plain .sc-ly-body .sc-ly-scroll { padding-top: 60px !important; padding-bottom: 40px !important; }
+        #sc-lyrics .sc-ly-line { font-size: 24px !important; line-height: 1.25 !important; }
+        /* the card reads from the left like LiquidMusic's; the Alignment setting still applies to full screen */
+        html[data-ly-align] #sc-lyrics .sc-ly-body .sc-ly-scroll .sc-ly-line {
+            text-align: left;
+            transform-origin: 0 50%;
+        }
+        html[data-ly-align] #sc-lyrics .sc-ly-body .sc-ly-scroll .sc-ly-line.sc-ly-right {
+            text-align: right;
+            transform-origin: 100% 50%;
+        }
+        #sc-lyrics .sc-ly-empty {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 24px;
+            text-align: center;
+        }
+        #sc-lyrics .sc-ly-fs-btn {
+            position: absolute !important;
+            z-index: 3 !important;
+            top: auto !important;
         }
     `);
 
