@@ -8250,17 +8250,14 @@
         return targets;
     };
 
-    /* ---------- Spicy Lyrics (optional, word-by-word timing) ----------
-       Spicy Lyrics' public API (developers.spicylyrics.org) looks songs up by Spotify track id and needs an
-       API key, typed in under Settings > Lyrics and kept in this browser. SoundCloud tracks have no Spotify
-       id, so each song has to be matched to one first (see resolveSpotifyId). Without a key, or when a song
-       is not found, lyrics come from LRCLIB as before. */
+    /* ---------- Bridged Spices (optional, word-by-word timing) ----------
+       Bridged Spices is the user's local Spicy Lyrics compatibility service. */
     const lyricKeys = (() => {
-        try { return { spicy: String(JSON.parse(localStorage.getItem('sc-lc-lyrics-keys') || '{}').spicy || '') }; }
-        catch (e) { return { spicy: '' }; }
+        try { const v = JSON.parse(localStorage.getItem('sc-lc-lyrics-keys') || '{}') || {}; return { bridged: String(v.bridged || v.spicy || '') }; }
+        catch (e) { return { bridged: '' }; }
     })();
     const saveLyricKeys = () => { try { localStorage.setItem('sc-lc-lyrics-keys', JSON.stringify(lyricKeys)); } catch (e) {} };
-    let lyricSourceStatus = ''; // last thing that happened with the Spicy Lyrics lookup, shown in settings
+    let lyricSourceStatus = ''; // last thing that happened with the Bridged Spices lookup, shown in settings
 
     const spicyToLyrics = (body) => {
         const who = body.UploadAttribution && body.UploadAttribution.Uploader ? ` • synced by ${body.UploadAttribution.Uploader.username}` : '';
@@ -8427,32 +8424,32 @@
     };
 
     const fetchSpicyLyrics = async (np) => {
-        if (!lyricKeys.spicy) { lyricSourceStatus = ''; return null; }
+        if (!lyricKeys.bridged) { lyricSourceStatus = ''; return null; }
         try {
             const match = await resolveSpotifyId(np);
-            if (!match) { lyricSourceStatus = 'Last song: no Spotify match found. Paste its Spotify link below to use Spicy Lyrics for it.'; return null; }
+            if (!match) { lyricSourceStatus = 'Last song: no Spotify match found. Paste its Spotify link below to use Bridged Spices for it.'; return null; }
             const how = { manual: 'your link', musicbrainz: 'MusicBrainz', listenbrainz: 'ListenBrainz', apple: 'Apple search' }[match.source] || match.source;
             for (const id of match.ids) {
-                const res = await fetch(`https://api.spicylyrics.org/v1/lyrics/${id}`, { headers: { Authorization: `Bearer ${lyricKeys.spicy}` } });
+                const res = await fetch(`http://127.0.0.1:8881/v1/lyrics/${id}`, { headers: { Authorization: `Bearer ${lyricKeys.bridged}` } });
                 if (res.status === 404) continue;
-                if (!res.ok) throw new Error(`Spicy Lyrics answered ${res.status}`);
+                if (!res.ok) throw new Error(`Bridged Spices answered ${res.status}`);
                 const data = await res.json();
                 const lyricsData = data && data.Body ? spicyToLyrics(data.Body) : null;
                 if (!lyricsData) continue;
                 // remember the id that worked, so the lookup is not repeated next time
                 if (!match.saved) { spotifyIds[`${np.artist}|${np.title}`] = { id, source: match.source }; saveSpotifyIds(); }
                 lyricSourceStatus = lyricsData.synced
-                    ? `Last song: loaded from Spicy Lyrics (matched via ${how}).`
-                    : `Last song: Spicy Lyrics (matched via ${how}) only has untimed text for it, so timed lyrics from LRCLIB are shown instead when there are any.`;
+                    ? `Last song: loaded from Bridged Spices (matched via ${how}).`
+                    : `Last song: Bridged Spices (matched via ${how}) only has untimed text for it, so timed lyrics from LRCLIB are shown instead when there are any.`;
                 return lyricsData;
             }
-            lyricSourceStatus = `Last song: matched via ${how}, but Spicy Lyrics has no lyrics for it.`;
+            lyricSourceStatus = `Last song: matched via ${how}, but Bridged Spices has no lyrics for it.`;
             return null;
         } catch (e) {
             // Spicy Lyrics' error replies (a wrong or deleted key, too many requests) lack the header that lets
             // this page read them, so the browser only reports a failed request
             lyricSourceStatus = e instanceof TypeError
-                ? 'Last song: Spicy Lyrics refused the request. The key may be wrong or deleted, soundcloud.com may not be an allowed origin for it, or it hit its request limit. Check the key on developers.spicylyrics.org.'
+                ? 'Last song: Bridged Spices refused the request. Check that the local service is running and the key is correct.'
                 : `Last song: ${String((e && e.message) || e)}.`;
             return null;
         }
@@ -8946,9 +8943,9 @@
         { id: 'listening', title: 'Listening', color: '#30b158', keys: 'stats plays history wrapped export',
             icon: '<path d="M6 20V11M12 20V4M18 20v-6"/>',
             sum: () => 'Your plays and time listened' },
-        { id: 'advanced', title: 'Advanced', color: '#7c7c84', gap: true, keys: 'spicy lyrics key ttml developer',
+        { id: 'advanced', title: 'Advanced', color: '#7c7c84', gap: true, keys: 'bridged spices lyrics key ttml developer',
             icon: '<line x1="4" y1="7" x2="13" y2="7"/><line x1="19" y1="7" x2="20" y2="7"/><circle cx="16" cy="7" r="2.5"/><line x1="4" y1="17" x2="6" y2="17"/><line x1="12" y1="17" x2="20" y2="17"/><circle cx="9" cy="17" r="2.5"/>',
-            sum: () => `Spicy Lyrics${lyricKeys.spicy ? ' key added' : ''} · Your TTML` }
+            sum: () => `Bridged Spices${lyricKeys.bridged ? ' key added' : ''} · Your TTML` }
     ];
     const offsetText = (v) => { const n = Number(v) || 0; return `${n > 0 ? '+' : ''}${n.toFixed(1)} s`; };
     const CHEVRON = '<polyline points="9 6 15 12 9 18"/>';
@@ -9143,22 +9140,22 @@
         songList.className = 'sc-timing-songs';
         timingBox.appendChild(songList);
 
-        /* Advanced > Spicy Lyrics: needs your own keys (see the comment above fetchSpicyLyrics) */
+        /* Advanced > Bridged Spices */
         const advanced = pages.advanced;
-        const spicyBox = makeGroup(advanced, 'Spicy Lyrics (word by word)');
+        const spicyBox = makeGroup(advanced, 'Bridged Spices (word by word)');
         const keyRow = document.createElement('div');
         keyRow.className = 'sc-lyf-set sc-stack';
-        keyRow.innerHTML = '<span class="sc-set-label">Key</span><input type="password" class="sc-key-input" autocomplete="off" spellcheck="false" placeholder="sl_pk_…" />';
+        keyRow.innerHTML = '<span class="sc-set-label">Key</span><input type="password" class="sc-key-input" autocomplete="off" spellcheck="false" placeholder="Local Bridged Spices access token" />';
         const keyInput = keyRow.querySelector('input');
-        keyInput.value = lyricKeys.spicy;
+        keyInput.value = lyricKeys.bridged;
         keyInput.addEventListener('keydown', (e) => e.stopPropagation());
         keyInput.addEventListener('change', () => {
-            lyricKeys.spicy = keyInput.value.trim();
+            lyricKeys.bridged = keyInput.value.trim();
             saveLyricKeys();
             lyricsCache.clear(); // look songs up again with the new key
             lyrics.key = null;
         });
-        searchable(keyRow, 'Spicy Lyrics key', 'advanced', 'Spicy Lyrics', 'api word by word');
+        searchable(keyRow, 'Bridged Spices key', 'advanced', 'Bridged Spices', 'local token word by word');
         spicyBox.appendChild(keyRow);
         const linkRow = document.createElement('div');
         linkRow.className = 'sc-lyf-set sc-stack';
@@ -9180,7 +9177,7 @@
             spotifyIds[key] = { id, source: 'manual' };
             saveSpotifyIds();
             refetch();
-            showToast('Linked. Looking for Spicy Lyrics…');
+            showToast('Linked. Looking for Bridged Spices…');
         });
         linkRow.querySelector('.sc-link-clear').addEventListener('click', () => {
             const key = songOffsetKey();
@@ -9188,15 +9185,11 @@
             linkInput.value = '';
             refetch();
         });
-        searchable(linkRow, 'Spotify link for the song that is playing', 'advanced', 'Spicy Lyrics', 'match track');
+        searchable(linkRow, 'Spotify link for the song that is playing', 'advanced', 'Bridged Spices', 'match track');
         spicyBox.appendChild(linkRow);
         const status = document.createElement('div');
         status.className = 'sc-group-foot sc-lyric-status';
         spicyBox.parentElement.appendChild(status);
-        const help = document.createElement('div');
-        help.className = 'sc-group-foot';
-        help.innerHTML = 'The key is the client key (sl_pk_…) from <a href="https://developers.spicylyrics.org" target="_blank" rel="noopener">developers.spicylyrics.org</a>, with https://soundcloud.com as an allowed origin. Spicy Lyrics looks songs up by their Spotify track, which LiquidCloud finds on its own when it can. For a song it cannot match, press Search, copy the song’s link on Spotify (Share → Copy Song Link) and save it above. Everything is stored only in this browser.';
-        spicyBox.parentElement.appendChild(help);
 
         /* Advanced > Your TTML (see parseTtml) */
         const ttmlBox = makeGroup(advanced, 'Your TTML', 'Check a TTML file against the song before submitting it to Spicy Lyrics: play the song, then load the file. Temporary lasts until the song changes; Keep uses it every time this song plays.');
