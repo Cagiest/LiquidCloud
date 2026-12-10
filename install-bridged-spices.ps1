@@ -55,6 +55,9 @@ if ($config) {
             $ini = [regex]::Replace($ini, '(?m)^\s*extensions\s*=.*$', $line)
             [IO.File]::WriteAllText($iniPath, $ini, (New-Object Text.UTF8Encoding($false)))
         }
+    } else {
+        $ini += "`r`n[AdditionalOptions]`r`nextensions              = spicetify-compat.js`r`n"
+        [IO.File]::WriteAllText($iniPath, $ini, (New-Object Text.UTF8Encoding($false)))
     }
     Write-Host "Installed companion extension in $extDir" -ForegroundColor Green
 } else {
