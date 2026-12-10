@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.17
+// @version      8.18
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7185,6 +7185,119 @@
                 background: #17181b !important;
             }
         }
+
+        /* 42. LiquidMusic geometry (the visible page frame). */
+        html {
+            --sc-bar-h: 52px !important;
+        }
+
+        body {
+            --sc-left: 352px !important;
+            --sc-right: 430px !important;
+            background: transparent !important;
+        }
+
+        #lc-top-bar {
+            top: 10px !important;
+            left: 10px !important;
+            width: calc(100vw - 20px) !important;
+            height: 52px !important;
+            padding: 0 14px !important;
+            border: 1px solid rgba(255,255,255,.11) !important;
+            border-radius: 20px !important;
+            background: rgba(30,30,32,.56) !important;
+            box-shadow: 0 8px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.18) !important;
+        }
+
+        .sc-top-left,
+        .sc-top-nav-right {
+            gap: 8px !important;
+        }
+
+        .sc-top-logo,
+        .sc-top-icon,
+        .sc-top-profile-btn {
+            width: 40px !important;
+            height: 40px !important;
+            padding: 0 !important;
+            justify-content: center !important;
+            border-radius: 999px !important;
+            background: rgba(120,120,128,.18) !important;
+            border: 1px solid rgba(255,255,255,.06) !important;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.10) !important;
+        }
+
+        .sc-top-logo svg { width: 23px !important; height: 23px !important; }
+        .sc-top-profile-btn img { width: 32px !important; height: 32px !important; }
+        .sc-top-profile-name { display: none !important; }
+
+        .sc-top-search-wrap {
+            width: min(620px, 46vw) !important;
+            height: 40px !important;
+            margin: 0 auto !important;
+            padding: 0 16px !important;
+            border-radius: 999px !important;
+            background: rgba(44,44,48,.72) !important;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 1px 0 rgba(255,255,255,.12) !important;
+        }
+
+        #lc-left-bar {
+            top: calc(var(--sc-bar-h) + 20px) !important;
+            left: 10px !important;
+            bottom: 10px !important;
+            width: 352px !important;
+            border-radius: 20px !important;
+            padding: 18px 12px !important;
+            background: rgba(30,30,32,.55) !important;
+        }
+
+        #lc-left-bar:not(.expanded) { width: 72px !important; }
+        #lc-left-bar.expanded .sc-sidebar-row,
+        #lc-left-bar.expanded .sc-lib-head,
+        #lc-left-bar.expanded .sc-lib-chips { width: 100% !important; }
+
+        #app {
+            top: calc(var(--sc-bar-h) + 20px) !important;
+            bottom: 10px !important;
+            border-radius: 20px !important;
+        }
+
+        #app > .l-container.l-content {
+            min-height: 100% !important;
+            padding: 30px 34px 130px !important;
+            border-radius: 20px !important;
+            background: rgba(22,22,24,.62) !important;
+        }
+
+        #sc-lyrics {
+            top: calc(var(--sc-bar-h) + 20px) !important;
+            right: 10px !important;
+            bottom: 10px !important;
+            width: var(--sc-right) !important;
+            border-radius: 20px !important;
+            background: rgba(30,30,32,.55) !important;
+        }
+
+        div.playControls {
+            left: 50% !important;
+            right: auto !important;
+            bottom: 18px !important;
+            width: min(760px, calc(100vw - 40px)) !important;
+            transform: translateX(-50%) !important;
+            z-index: 10000 !important;
+        }
+
+        div.playControls section.playControls__inner,
+        .playControls__wrapper {
+            min-height: 76px !important;
+            border-radius: 999px !important;
+            background: rgba(44,44,48,.70) !important;
+        }
+
+        @media (max-width: 1100px) {
+            body { --sc-right: 360px !important; --sc-left: 300px !important; }
+            #lc-left-bar { width: 300px !important; }
+        }
     `);
 
     /* ---------- In-app navigation ----------
@@ -12150,8 +12263,9 @@
                 document.body.classList.toggle('sc-sidebar-is-expanded', on);
             };
             // remember whether the library was left open
-            let wasExpanded = false;
-            try { wasExpanded = localStorage.getItem('sc-lib-expanded') === '1'; } catch (e) {}
+            // LiquidMusic's reference layout keeps the library panel open; users can still collapse it.
+            let wasExpanded = true;
+            try { wasExpanded = localStorage.getItem('sc-lib-expanded') !== '0'; } catch (e) {}
             setExpanded(wasExpanded);
             toggleRow.addEventListener('click', () => {
                 const on = !leftBar.classList.contains('expanded');
