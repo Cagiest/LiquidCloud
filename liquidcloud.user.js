@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.46
+// @version      8.47
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9184,21 +9184,21 @@
         #lc-top-bar .sc-top-cart { display:flex !important; width:40px !important; height:40px !important; }
         #lc-top-bar .sc-top-friends { display:flex !important; }
 
-        /* Spotify's backdrop is lifted slightly above black; retain the
-           artwork tint while restoring the soft glass depth. */
-        html body #app > .l-container.l-content {
-            background:linear-gradient(180deg,rgba(58,59,63,.72),rgba(28,28,32,.58)) !important;
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.10),
-                       inset 0 0 0 1px rgba(255,255,255,.07),
-                       0 10px 30px rgba(0,0,0,.18) !important;
-        }
+        /* One neutral frosted surface for all three panes. The artwork color
+           remains behind the glass, but each pane filters it identically. */
         html body #lc-left-bar,
+        html body #app > .l-container.l-content,
         html body #sc-lyrics {
-            background:linear-gradient(180deg,rgba(45,43,49,.66),rgba(24,23,28,.56)) !important;
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.10),
-                       inset 0 0 0 1px rgba(255,255,255,.07),
-                       0 10px 30px rgba(0,0,0,.18) !important;
+            background:linear-gradient(180deg,rgba(56,56,61,.87),rgba(36,36,41,.87)) !important;
+            border:1px solid rgba(255,255,255,.12) !important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
+                       inset 0 0 0 1px rgba(255,255,255,.035),
+                       0 10px 30px rgba(0,0,0,.20) !important;
+            backdrop-filter:blur(46px) saturate(90%) !important;
+            -webkit-backdrop-filter:blur(46px) saturate(90%) !important;
         }
+        /* The Now Playing pane previously added a separate blue/pink glow. */
+        html body #sc-lyrics::before { content:none !important; }
         @media (max-width:900px) {
             #lc-top-bar { padding:0 14px !important; }
             #lc-top-bar .sc-top-search-wrap { width:min(400px,calc(100vw - 250px)) !important; min-width:180px !important; }
