@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.44
+// @version      8.45
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -13076,11 +13076,20 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
 
     const setupVolume = () => {
         const host = document.querySelector('.playControls__volume');
-        if (!host || host.querySelector('.sc-vol')) return;
-        const slider = document.createElement('div');
-        slider.className = 'sc-vol';
-        slider.title = 'Volume';
-        slider.innerHTML = '<div class="sc-vol-track"><div class="sc-vol-fill"></div><div class="sc-vol-knob"></div></div>';
+        if (!host) return;
+        let slider = host.querySelector('.sc-vol');
+        if (!slider) {
+            slider = document.createElement('div');
+            slider.className = 'sc-vol';
+            slider.title = 'Volume';
+            slider.innerHTML = '<div class="sc-vol-track"><div class="sc-vol-fill"></div><div class="sc-vol-knob"></div></div>';
+            host.appendChild(slider);
+        }
+        slider.style.setProperty('display', 'flex', 'important');
+        slider.style.setProperty('visibility', 'visible', 'important');
+        slider.style.setProperty('opacity', '1', 'important');
+        if (slider.dataset.lcBound === '1') { syncVolume(); return; }
+        slider.dataset.lcBound = '1';
         const levelAt = (e) => {
             const rect = slider.getBoundingClientRect();
             return Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -13100,7 +13109,6 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         const end = () => { slider.classList.remove('sc-dragging'); setTimeout(syncVolume, 300); };
         slider.addEventListener('pointerup', end);
         slider.addEventListener('pointercancel', end);
-        host.appendChild(slider);
         syncVolume();
     };
 
