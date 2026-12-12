@@ -31,8 +31,13 @@
     // Keep the page singleton so a loader refresh never creates duplicate panels,
     // observers, timers, or player controls.
     const pageWindow = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-    if (pageWindow.__LIQUIDCLOUD_ACTIVE__) return;
+    const devForce = (typeof __LIQUIDCLOUD_DEV_FORCE__ !== 'undefined' && __LIQUIDCLOUD_DEV_FORCE__ === true) || pageWindow.__LIQUIDCLOUD_DEV_FORCE__ === true;
+    // The dev loader is the single source of truth while iterating locally.
+    // A normal installed build must yield when the loader has already mounted
+    // its local source, while the loader-forced eval may replace a stale build.
+    if (pageWindow.__LIQUIDCLOUD_ACTIVE__ && !devForce) return;
     pageWindow.__LIQUIDCLOUD_ACTIVE__ = true;
+    if (devForce) pageWindow.__LIQUIDCLOUD_DEV_FORCE__ = false;
 
     /* On Spotify's web player LiquidCloud does one thing only: it tells Pretzel's Lyrics Overlay on this computer
        which track is playing. Windows only gets the song's name from the browser, and finding the Spotify track
@@ -195,7 +200,7 @@
 
         /* Global SF Pro Normal Override */
         *, body, button, input, textarea, a, span, div {
-            font-family: "Inter", "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+            font-family: SpotifyMixUI, CircularSp-Arab, CircularSp-Hebr, CircularSp-Cyrl, CircularSp-Grek, CircularSp-Deva, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif !important;
             font-weight: 400 !important;
         }
 
@@ -3364,6 +3369,20 @@
             border-radius: 50%;
             object-fit: cover;
             flex: 0 0 auto;
+        }
+        .lc-hero-plus {
+            width:24px !important;
+            height:24px !important;
+            flex:0 0 24px !important;
+            display:inline-flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            border-radius:50% !important;
+            background:rgba(255,255,255,.10) !important;
+            color:#fff !important;
+            font-size:19px !important;
+            line-height:24px !important;
+            font-weight:400 !important;
         }
 
         /* tabs with nothing behind them (set by updateArtistPage) */
@@ -6666,7 +6685,7 @@
         #sc-ly-full .sc-ly-line *,
         #sc-ly-full .sc-lyf-title,
         #sc-ly-full .sc-lyf-artist {
-            font-family: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+            font-family: SpotifyMixUITitle, SpotifyMixUI, CircularSp-Arab, CircularSp-Hebr, CircularSp-Cyrl, CircularSp-Grek, CircularSp-Deva, Inter, "Helvetica Neue", Helvetica, Arial, sans-serif !important;
             font-feature-settings: normal !important;
             font-kerning: normal;
             font-synthesis: none;
@@ -6812,7 +6831,7 @@
             transition: none !important;
         }
 
-        .sc-ly-scroll.sc-fitted .sc-ly-line .sc-l {
+        .sc-ly-scroll .sc-ly-line.sc-fitted .sc-l {
             display: inline-block;
             transform: translateY(calc(var(--y, 0) * 1px)) scale(var(--s, 1));
             transform-origin: 50% 85%;
@@ -7650,7 +7669,9 @@
         #lc-left-bar,
         #app,
         #sc-lyrics {
-            top: calc(var(--sc-bar-h) + 16px) !important;
+            /* Spotify seats the three panels immediately beneath its 64px
+               control frame; the old extra 16px made ours look detached. */
+            top: var(--sc-bar-h) !important;
         }
         #app > .l-container.l-content {
             padding-top: 24px !important;
@@ -8326,7 +8347,841 @@
         div.playControls .playbackTimeline__progressWrapper,
         div.playControls .playbackTimeline__progressBackground,
         div.playControls .playbackTimeline__progressBar { height: 4px !important; }
+
+        /* Local dev polish: keep the three-panel shell stable while the viewport changes. */
+        #app > .l-container.l-content {
+            border-radius: 18px !important;
+            overflow: hidden !important;
+            min-width: 0 !important;
+        }
+        .listenDetails,
+        .listenDetails__trackList,
+        .listenDetails__trackList > li { min-width: 0 !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur,
+        .listenDetails__trackList .sc-track-dur {
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-end !important;
+            gap: 7px !important;
+            white-space: nowrap !important;
+        }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur svg {
+            flex: 0 0 auto !important;
+            display: block !important;
+        }
+        .listenEngagement__footer,
+        .listenEngagement__footer .sc-button-group {
+            display: flex !important;
+            align-items: center !important;
+            height: 52px !important;
+        }
+        .listenEngagement__footer .sc-button-group { gap: 18px !important; }
+        .listenEngagement__footer .sc-button {
+            flex: 0 0 34px !important;
+            width: 34px !important;
+            height: 34px !important;
+            min-width: 34px !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .listenEngagement__footer .sc-button.sc-button-play {
+            flex-basis: 58px !important;
+            width: 58px !important;
+            height: 58px !important;
+            min-width: 58px !important;
+        }
+        #lc-top-bar > *,
+        #lc-top-bar .sc-top-left,
+        #lc-top-bar .sc-top-center,
+        #lc-top-bar .sc-top-nav-right { transform: translateY(4px) !important; }
+        #lc-top-bar .sc-top-center { transform: translate(-50%, 4px) !important; }
+        #lc-top-bar .sc-top-left,
+        #lc-top-bar .sc-top-nav-right { align-self: center !important; }
+
+        /* Avoid the opaque SoundCloud menu band behind the playlist table. */
+        .listenDetails__trackList::before,
+        .listenDetails__trackList::after,
+        .listenDetails .sc-tp-headslot { background: transparent !important; }
+
+        @media (max-width: 1400px) {
+            body.sc-sidebar-is-expanded { --sc-left: 108px !important; --sc-right: 320px !important; }
+            body.sc-sidebar-is-expanded #lc-left-bar {
+                width: 108px !important;
+                overflow: hidden !important;
+            }
+            body.sc-sidebar-is-expanded #lc-left-bar .sc-sidebar-text-wrap,
+            body.sc-sidebar-is-expanded #lc-left-bar .sc-lib-toggle span,
+            body.sc-sidebar-is-expanded #lc-left-bar .sc-lib-create span,
+            body.sc-sidebar-is-expanded #lc-left-bar .sc-lib-chips,
+            body.sc-sidebar-is-expanded #lc-left-bar .sc-lib-tools { display: none !important; }
+            body.sc-sidebar-is-expanded #app { left: 120px !important; right: 330px !important; }
+            #sc-lyrics { width: 320px !important; }
+            .fullHero__foreground { grid-template-columns: 232px 22px minmax(0, 1fr) !important; }
+            .fullHero__artwork,
+            .fullHero__artwork .listenArtworkWrapper,
+            .fullHero__artwork .listenArtworkWrapper__artwork,
+            .fullHero__artwork .image,
+            .fullHero__artwork span.sc-artwork {
+                width: 232px !important;
+                height: 232px !important;
+            }
+            .listenDetails__trackList .trackItem {
+                grid-template-columns: 42px 40px minmax(180px, 1fr) minmax(260px, 1.25fr) !important;
+            }
+            .listenDetails__trackList .sc-tp-head {
+                grid-template-columns: 42px 40px minmax(180px, 1fr) minmax(260px, 1.25fr) !important;
+            }
+        }
+        @media (max-width: 900px) {
+            #sc-lyrics { display: none !important; }
+            body.sc-sidebar-is-expanded #app { right: 12px !important; }
+        }
+
+        /* Override the legacy hero lift: it was pulling the hero through the panel
+           boundary and producing the dark horizontal strip at the menu break. */
+        .fullListenHero {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            border-radius: 18px 18px 0 0 !important;
+        }
+        .fullHero { --sc-hero-art: 232px !important; }
+        .fullHero__foreground {
+            transform: none !important;
+            width: 100% !important;
+            margin: 0 !important;
+            min-height: 360px !important;
+            padding: 26px 28px 0 !important;
+            grid-template-columns: 232px 26px minmax(0, 1fr) !important;
+            grid-template-rows: 1fr auto auto 78px !important;
+        }
+        .fullHero__artwork,
+        .fullHero__artwork .listenArtworkWrapper,
+        .fullHero__artwork .listenArtworkWrapper__artwork,
+        .fullHero__artwork .image,
+        .fullHero__artwork span.sc-artwork {
+            width: 232px !important;
+            height: 232px !important;
+        }
+        body.sc-sidebar-is-expanded #app {
+            left: calc(var(--sc-left) + 44px) !important;
+        }
+        body.sc-sidebar-is-expanded #app > .l-container.l-content {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            width: 100% !important;
+        }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur,
+        .listenDetails__trackList .sc-track-dur {
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        #app,
+        #app > .l-container.l-content {
+            border-bottom-left-radius: 18px !important;
+            border-bottom-right-radius: 18px !important;
+            overflow: hidden !important;
+        }
+
+        /* Explicit three-panel gutters. Do not let SoundCloud's percentage widths
+           collapse the library/main or main/lyrics gap during a resize. */
+        #lc-left-bar.expanded { width: 420px !important; }
+        #app {
+            left: calc(var(--sc-left) + 20px) !important;
+            right: calc(var(--sc-right) + 20px) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        #app > .l-container.l-content {
+            margin: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            border-radius: 18px !important;
+            overflow: hidden !important;
+        }
+        #sc-lyrics {
+            right: 10px !important;
+            width: var(--sc-right) !important;
+            margin: 0 !important;
+            border-radius: 18px !important;
+        }
+        .fullListenHero,
+        .listenDetails,
+        .listenDetails__trackList,
+        .listenDetails__trackList .sc-tp-head {
+            background: transparent !important;
+        }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur,
+        .listenDetails__trackList .sc-track-dur {
+            min-width: 64px !important;
+            justify-self: end !important;
+            align-items: center !important;
+            justify-content: center !important;
+            text-align: center !important;
+        }
+        #lc-top-bar {
+            height: 72px !important;
+            align-items: center !important;
+        }
+        #lc-top-bar .sc-top-left,
+        #lc-top-bar .sc-top-center,
+        #lc-top-bar .sc-top-nav-right { transform: translateY(5px) !important; }
+        #lc-top-bar .sc-top-center { transform: translate(-50%, 5px) !important; }
+
+        @media (max-width: 1600px) {
+            body.sc-sidebar-is-expanded { --sc-left: 108px !important; --sc-right: 320px !important; }
+            body.sc-sidebar-is-expanded #lc-left-bar { width: 108px !important; }
+            body.sc-sidebar-is-expanded #app { left: 120px !important; right: 340px !important; }
+            #sc-lyrics { width: 320px !important; }
+        }
+
+        /* Spotify desktop top navigation measurements. */
+        #lc-top-bar {
+            height: 64px !important;
+            padding: 0 28px !important;
+            background: transparent !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            align-items: center !important;
+        }
+        #lc-top-bar .sc-top-left,
+        #lc-top-bar .sc-top-center,
+        #lc-top-bar .sc-top-nav-right {
+            height: 40px !important;
+            align-items: center !important;
+            transform: none !important;
+        }
+        #lc-top-bar .sc-top-center {
+            transform: translateX(-50%) !important;
+        }
+        #lc-top-bar .sc-top-search-wrap {
+            width: 400px !important;
+            max-width: 400px !important;
+            min-width: 400px !important;
+            height: 40px !important;
+            margin: 0 !important;
+        }
+        #lc-top-bar .sc-top-tool,
+        #lc-top-bar .sc-top-home,
+        #lc-top-bar .sc-top-history,
+        #lc-top-bar .sc-top-history-btn,
+        #lc-top-bar .sc-top-more {
+            height: 40px !important;
+            min-height: 40px !important;
+        }
+
+        /* Playlist action slots: the play button owns its space and every secondary
+           action gets a fixed slot, preventing overlap at any viewport width. */
+        .listenEngagement__footer {
+            display: flex !important;
+            align-items: center !important;
+            gap: 22px !important;
+            margin-left: 0 !important;
+            min-height: 64px !important;
+        }
+        .listenEngagement__footer .sc-button-group {
+            display: flex !important;
+            align-items: center !important;
+            gap: 22px !important;
+            flex-wrap: nowrap !important;
+        }
+        .listenEngagement__footer .sc-button,
+        .listenEngagement__footer .sc-button > div {
+            position: relative !important;
+            inset: auto !important;
+            transform: none !important;
+            flex: 0 0 36px !important;
+            width: 36px !important;
+            min-width: 36px !important;
+            height: 36px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .listenEngagement__footer .sc-button.sc-button-play,
+        .listenEngagement__footer .sc-button.sc-button-play > div {
+            flex-basis: 60px !important;
+            width: 60px !important;
+            min-width: 60px !important;
+            height: 60px !important;
+        }
+        /* Final deterministic desktop geometry: one source of truth for panel gutters,
+           toolbar alignment, playlist actions and track-table columns. */
+        :root { --lc-shell-top: 80px; --lc-shell-bottom: 12px; --lc-gutter: 12px; --lc-library-width: 72px; --lc-lyrics-width: clamp(300px,22vw,420px); }
+        body:has(#lc-left-bar.expanded) { --lc-library-width: clamp(300px,24vw,420px); }
+        #lc-top-bar { top:0 !important; left:0 !important; width:100vw !important; height:64px !important; padding:0 18px !important; background:transparent !important; border:0 !important; box-shadow:none !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; align-items:center !important; }
+        #lc-top-bar > *, #lc-top-bar .sc-top-left, #lc-top-bar .sc-top-center, #lc-top-bar .sc-top-nav-right { transform:none !important; align-self:center !important; }
+        #lc-top-bar .sc-top-center { left:50% !important; transform:translateX(-50%) !important; }
+        #lc-top-bar .sc-top-search-wrap { width:400px !important; min-width:400px !important; max-width:400px !important; height:40px !important; margin:0 !important; box-sizing:border-box !important; }
+        #lc-left-bar { top:var(--lc-shell-top) !important; left:12px !important; bottom:var(--lc-shell-bottom) !important; width:var(--lc-library-width) !important; height:auto !important; box-sizing:border-box !important; padding:12px 8px !important; overflow-x:hidden !important; border-radius:16px !important; }
+        #lc-left-bar.expanded { width:var(--lc-library-width) !important; }
+        #app { top:var(--lc-shell-top) !important; bottom:var(--lc-shell-bottom) !important; left:calc(12px + var(--lc-library-width) + var(--lc-gutter)) !important; right:calc(12px + var(--lc-lyrics-width) + var(--lc-gutter)) !important; width:auto !important; margin:0 !important; padding:0 !important; overflow-x:hidden !important; scrollbar-width:none !important; border-radius:16px !important; }
+        #app::-webkit-scrollbar { display:none !important; }
+        #app > .l-container.l-content { width:100% !important; max-width:none !important; min-width:0 !important; margin:0 !important; padding:0 0 120px !important; border-radius:16px !important; overflow:hidden !important; }
+        #sc-lyrics { top:var(--lc-shell-top) !important; right:12px !important; bottom:var(--lc-shell-bottom) !important; width:var(--lc-lyrics-width) !important; box-sizing:border-box !important; border-radius:16px !important; }
+        .fullListenHero { margin:0 !important; padding:0 !important; border-radius:16px 16px 0 0 !important; }
+        .fullHero__foreground { transform:translateY(-72px) !important; width:100% !important; margin:0 0 -72px !important; min-height:340px !important; padding:28px 28px 0 !important; box-sizing:border-box !important; grid-template-columns:232px 26px max-content max-content max-content minmax(0,1fr) !important; }
+        .listenEngagement__footer { position:relative !important; display:flex !important; align-items:center !important; gap:18px !important; height:60px !important; min-height:60px !important; margin:0 0 -38px 96px !important; padding:0 !important; transform:translateY(-60px) !important; justify-content:flex-start !important; }
+        .listenEngagement__footer .sc-button-group { display:flex !important; align-items:center !important; gap:14px !important; flex-wrap:nowrap !important; height:60px !important; }
+        .listenEngagement__footer .sc-button, .listenEngagement__footer .sc-button > div { position:static !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; flex:0 0 36px !important; width:36px !important; min-width:36px !important; height:36px !important; margin:0 !important; padding:0 !important; transform:none !important; }
+        .listenEngagement__footer .sc-button.sc-button-play, .listenEngagement__footer .sc-button.sc-button-play > div { flex:0 0 60px !important; width:60px !important; min-width:60px !important; height:60px !important; border-radius:50% !important; }
+        .listenDetails__trackList .sc-tp-head, .listenDetails__trackList .trackItem { display:grid !important; grid-template-columns:42px 48px minmax(220px,1.35fr) minmax(180px,1fr) 120px !important; align-items:center !important; gap:12px !important; width:100% !important; min-width:0 !important; box-sizing:border-box !important; padding-left:20px !important; padding-right:20px !important; }
+        .listenDetails__trackList .sc-tp-head { min-height:44px !important; height:44px !important; }
+        .listenDetails__trackList .sc-tp-head > span:nth-child(2) { grid-column:2 / 4 !important; }
+        .listenDetails__trackList .trackItem { min-height:64px !important; padding-top:8px !important; padding-bottom:8px !important; border-radius:8px !important; }
+        .listenDetails__trackList .trackItem__numberWrapper { grid-column:1 !important; width:auto !important; justify-content:center !important; padding:0 !important; }
+        .listenDetails__trackList .trackItem__image { grid-column:2 !important; width:48px !important; height:48px !important; }
+        .listenDetails__trackList .trackItem__image img, .listenDetails__trackList .trackItem__image .image, .listenDetails__trackList .trackItem__image span.sc-artwork { width:48px !important; height:48px !important; border-radius:6px !important; }
+        .listenDetails__trackList .trackItem__content { grid-column:3 !important; min-width:0 !important; }
+        .listenDetails__trackList .trackItem__trackTitle, .listenDetails__trackList .trackItem__title { font-size:15px !important; line-height:1.25 !important; font-weight:600 !important; }
+        .listenDetails__trackList .trackItem__username { font-size:13px !important; line-height:1.25 !important; }
+        .listenDetails__trackList .trackItem__additional { grid-column:4 / 6 !important; display:grid !important; grid-template-columns:minmax(0,1fr) minmax(120px,.8fr) 72px !important; align-items:center !important; width:100% !important; gap:12px !important; }
+        .listenDetails__trackList .sc-track-album { grid-column:1 !important; min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+        .listenDetails__trackList .sc-track-added { grid-column:2 !important; padding:0 !important; white-space:nowrap !important; }
+        .listenDetails__trackList .sc-track-dur { grid-column:3 !important; display:flex !important; align-items:center !important; justify-content:center !important; gap:6px !important; width:72px !important; text-align:center !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-right { grid-column:4 / 6 !important; display:grid !important; grid-template-columns:minmax(0,1fr) minmax(120px,.8fr) 72px !important; align-items:center !important; gap:12px !important; width:100% !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-album { grid-column:1 !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-added { grid-column:2 !important; padding:0 !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur { grid-column:3 !important; justify-self:center !important; text-align:center !important; }
+        .listenDetails__trackList .trackItem__playCount, .listenDetails__trackList .trackItem__additional .sc-button-like { display:none !important; }
+        @media (max-width:1100px) { :root { --lc-lyrics-width:320px; } body:has(#lc-left-bar.expanded) { --lc-library-width:300px; } #lc-top-bar .sc-top-search-wrap { width:320px !important; min-width:320px !important; } .listenDetails__trackList .sc-tp-head, .listenDetails__trackList .trackItem { grid-template-columns:36px 42px minmax(180px,1fr) minmax(130px,1fr) 84px !important; } }
+        @media (max-width:760px) { :root { --lc-lyrics-width:0px; --lc-library-width:72px; } #sc-lyrics { display:none !important; } #app { right:12px !important; } }
+        /* 50. Final table/library polish and scroll restoration. */
+        #app { overflow-y:scroll !important; overflow-x:hidden !important; }
+        #app > .l-container.l-content { height:auto !important; min-height:max-content !important; overflow:visible !important; }
+        #lc-left-bar.expanded .sc-sidebar-row { height:64px !important; margin:2px 8px !important; }
+        #lc-left-bar.expanded .sc-sidebar-row .sc-sidebar-icon-box,
+        #lc-left-bar.expanded .sc-sidebar-row img { width:48px !important; height:48px !important; }
+        #lc-left-bar.expanded .sc-lib-chips { margin-bottom:16px !important; }
+        #lc-left-bar.expanded .sc-lib-tools { margin:8px 0 4px !important; }
+        .listenDetails__trackList .sc-track-album,
+        .listenDetails__trackList .sc-track-added,
+        .listenDetails__trackList .sc-track-dur { align-self:stretch !important; display:flex !important; align-items:center !important; }
+        .listenDetails__trackList .sc-track-album { justify-content:flex-start !important; }
+        .listenDetails__trackList .sc-track-added { justify-content:flex-start !important; }
+        .listenDetails__trackList .sc-track-dur { justify-content:center !important; text-align:center !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-right { grid-template-columns:minmax(0,1fr) minmax(120px,.8fr) 72px !important; }
+        .listenDetails__trackList .sc-tp-head .sc-row-dur { width:72px !important; display:flex !important; align-items:center !important; justify-content:center !important; margin:0 !important; }
+        /* 51. Spotify parity: keep SoundCloud's hover-only action layer from
+           escaping the table grid and colliding with album/date text. */
+        .listenDetails__trackList .trackItem__actions,
+        .listenDetails__trackList .trackItem__actions .soundActions,
+        .listenDetails__trackList .trackItem__actions .sc-button-group,
+        .listenDetails__trackList .trackItem__additional > .sc-button,
+        .listenDetails__trackList .trackItem__additional .sc-button-more,
+        .listenDetails__trackList .trackItem__additional .sc-button-share,
+        .listenDetails__trackList .trackItem__additional .sc-button-repost,
+        .listenDetails__trackList .trackItem__additional .sc-button-copylink { display:none !important; }
+        /* SoundCloud has shipped several different hover-action wrappers. Keep
+           the playlist's right grid deterministic by allowing only the three
+           LiquidCloud metadata cells to render in that column. */
+        .listenDetails__trackList .trackItem__additional > *:not(.sc-track-album):not(.sc-track-added):not(.sc-track-dur),
+        .listenDetails__trackList .trackItem__additional [class*="action"],
+        .listenDetails__trackList .trackItem__additional [class*="Action"],
+        .listenDetails__trackList .trackItem__additional [class*="button"] { display:none !important; }
+        .listenDetails__trackList .trackItem__additional { position:relative !important; overflow:hidden !important; }
+        .listenDetails__trackList .trackItem__actions,
+        .listenDetails__trackList .trackItem__actions * { visibility:hidden !important; opacity:0 !important; pointer-events:none !important; }
+        .listenDetails__trackList .trackItem:hover,
+        .listenDetails__trackList .trackItem.active { background:rgba(255,255,255,.085) !important; }
+        /* Library rows: playlists keep rounded-square art; artists use Spotify's
+           circular avatar treatment. */
+        #lc-left-bar.expanded .sc-sidebar-row[data-type="artist"] .sc-sidebar-icon-box,
+        #lc-left-bar.expanded .sc-sidebar-row[data-type="artist"] img,
+        #lc-left-bar.expanded .sc-sidebar-row img.circle,
+        #lc-left-bar.expanded .sc-sidebar-row img.circle + * { border-radius:50% !important; }
+        #lc-left-bar.expanded .sc-sidebar-row[data-type="playlist"] .sc-sidebar-icon-box,
+        #lc-left-bar.expanded .sc-sidebar-row[data-type="playlist"] img { border-radius:8px !important; }
+        #lc-left-bar.expanded .sc-lib-head { min-height:48px !important; }
+        #lc-left-bar.expanded .sc-lib-toggle { height:44px !important; }
+        #lc-left-bar.expanded .sc-lib-toggle svg { display:block !important; width:24px !important; height:24px !important; color:rgba(255,255,255,.78) !important; }
+        #lc-left-bar.expanded .sc-lib-toggle span { font-size:26px !important; letter-spacing:-.035em !important; }
+        #lc-left-bar.expanded .sc-sidebar-row { min-height:64px !important; }
+        #lc-left-bar.expanded .sc-sidebar-title { font-size:15px !important; font-weight:600 !important; }
+        #lc-left-bar.expanded .sc-sidebar-item-sub { font-size:13px !important; line-height:1.25 !important; }
+        /* Hero controls use one fixed baseline and Spotify-sized hit targets. */
+        .listenEngagement__footer .sc-button-group { gap:18px !important; }
+        .listenEngagement__footer .sc-button:not(.sc-button-play),
+        .listenEngagement__footer .sc-button:not(.sc-button-play) > div { width:40px !important; min-width:40px !important; height:40px !important; }
+        .listenEngagement__footer .sc-button.sc-button-play,
+        .listenEngagement__footer .sc-button.sc-button-play > div { width:56px !important; min-width:56px !important; height:56px !important; }
+        /* Spotify action-row geometry: one 56px play target followed by
+           centered 40px controls on a single baseline. */
+        .listenEngagement__footer .soundActions,
+        .listenEngagement__footer .soundActions .sc-button-group { display:flex !important; align-items:center !important; height:56px !important; }
+        .listenEngagement__footer .soundActions .sc-button { box-sizing:border-box !important; line-height:0 !important; vertical-align:middle !important; }
+        .listenEngagement__footer .soundActions .sc-button svg { display:block !important; margin:auto !important; width:20px !important; height:20px !important; }
+        .listenEngagement__footer .soundActions .sc-button:hover { background:rgba(255,255,255,.10) !important; color:#fff !important; transform:none !important; }
+        /* Spotify Mix title metrics: the prior 800/-0.04em combination
+           over-compressed the wordmark compared with Spotify's 700/-0.02em. */
+        .fullHero .soundTitle__title,
+        .fullHero .soundTitle__title span { font-weight:700 !important; letter-spacing:-0.02em !important; }
+        /* Spotify's split-window layout scales the playlist hero down instead
+           of leaving the full desktop 232px artwork in the center pane. */
+        @media (min-width:1101px) and (max-width:1450px) {
+            :root { --sc-hero-art:168px !important; }
+            .fullHero__foreground { min-height:250px !important; padding:24px 24px 0 !important; grid-template-columns:168px 18px max-content max-content max-content minmax(0,1fr) !important; }
+            .fullHero .soundTitle__title,
+            .fullHero .soundTitle__title span { font-size:32px !important; line-height:1.08 !important; }
+            .fullHero .soundTitle__username,
+            .fullHero__tracksSummary,
+            .fullHero__info { font-size:12px !important; line-height:20px !important; height:20px !important; }
+            .listenEngagement__footer { margin-left:72px !important; transform:translateY(-48px) !important; margin-bottom:-28px !important; }
+            .listenDetails__trackList .trackItem { min-height:56px !important; padding-top:6px !important; padding-bottom:6px !important; }
+            .listenDetails__trackList .trackItem__image,
+            .listenDetails__trackList .trackItem__image img,
+            .listenDetails__trackList .trackItem__image .image,
+            .listenDetails__trackList .trackItem__image span.sc-artwork { width:40px !important; height:40px !important; }
+        }
+        /* Windows DPI scaling reports the split Chrome pane at a wider CSS
+           viewport than its physical half-screen width. */
+        @media (min-width:1451px) and (max-width:2200px) {
+            :root { --sc-hero-art:168px !important; }
+            .fullHero__foreground { min-height:250px !important; padding:24px 24px 0 !important; grid-template-columns:168px 18px max-content max-content max-content minmax(0,1fr) !important; }
+            .fullHero .soundTitle__title,
+            .fullHero .soundTitle__title span { font-size:32px !important; line-height:1.08 !important; }
+            .fullHero .soundTitle__username,
+            .fullHero__tracksSummary,
+            .fullHero__info { font-size:12px !important; line-height:20px !important; height:20px !important; }
+            .listenEngagement__footer { margin-left:72px !important; transform:translateY(-48px) !important; margin-bottom:-28px !important; }
+            .listenDetails__trackList .trackItem { min-height:56px !important; padding-top:6px !important; padding-bottom:6px !important; }
+            .listenDetails__trackList .trackItem__image,
+            .listenDetails__trackList .trackItem__image img,
+            .listenDetails__trackList .trackItem__image .image,
+            .listenDetails__trackList .trackItem__image span.sc-artwork { width:40px !important; height:40px !important; }
+        }
+        /* Final dev preview geometry: the reference is the compact Spotify
+           playlist surface shown beside the app, so keep its hero dimensions
+           deterministic even when Windows reports an oversized CSS viewport. */
+        :root, .fullHero { --sc-hero-art:168px !important; }
+        .fullHero__foreground { min-height:250px !important; padding:24px 24px 0 !important; grid-template-columns:168px 18px max-content max-content max-content minmax(0,1fr) !important; }
+        .fullHero .soundTitle__title,
+        .fullHero .soundTitle__title span { font-size:36px !important; line-height:1.08 !important; }
+        .fullHero__foreground:has(.playlistTrackCount)::before { content:'Public Playlist' !important; }
+        .fullHero .soundTitle__username,
+        .fullHero__tracksSummary,
+        .fullHero__info { font-size:12px !important; line-height:20px !important; height:20px !important; }
+        .listenDetails__trackList .trackItem { min-height:56px !important; padding-top:6px !important; padding-bottom:6px !important; }
+        .listenDetails__trackList .trackItem__image,
+        .listenDetails__trackList .trackItem__image img,
+        .listenDetails__trackList .trackItem__image .image,
+        .listenDetails__trackList .trackItem__image span.sc-artwork { width:40px !important; height:40px !important; }
+        .listenDetails__trackList { margin-top:-56px !important; }
+
+        /* Final responsive parity pass.  Spotify's collapsed rail is a compact
+           72px navigation column; the earlier 108px desktop rail rule was
+           leaking into narrow windows and making the library look too wide. */
+        @media (max-width: 1600px) {
+            #lc-left-bar:not(.expanded) { width:60px !important; }
+            body:has(#lc-left-bar:not(.expanded)) { --sc-left:60px !important; --sc-right:450px !important; }
+            body:has(#lc-left-bar:not(.expanded)) #app { left:88px !important; right:450px !important; }
+            #sc-lyrics { width:400px !important; }
+        }
+        @media (max-width: 760px) {
+            body:has(#lc-left-bar:not(.expanded)) { --sc-left:60px !important; --sc-right:0px !important; }
+            #lc-left-bar:not(.expanded) { width:60px !important; }
+            body:has(#lc-left-bar:not(.expanded)) #app { left:84px !important; right:12px !important; }
+            #sc-lyrics { display:none !important; }
+            #lc-top-bar { height:56px !important; padding:0 12px !important; }
+            #lc-top-bar .sc-top-left,
+            #lc-top-bar .sc-top-center,
+            #lc-top-bar .sc-top-nav-right { height:36px !important; }
+            #lc-top-bar .sc-top-tool,
+            #lc-top-bar .sc-top-home,
+            #lc-top-bar .sc-top-history,
+            #lc-top-bar .sc-top-history-btn,
+            #lc-top-bar .sc-top-more { height:36px !important; min-height:36px !important; }
+            #lc-top-bar .sc-top-search-wrap { width:min(260px, calc(100vw - 128px)) !important; min-width:0 !important; height:36px !important; }
+        }
+
+        /* The Now Playing card should use the full panel width even on short
+           screens.  The 42% fallback made its artwork look like a thumbnail. */
+        #sc-lyrics .sc-ly-npv-art { width:100% !important; max-width:none !important; height:auto !important; aspect-ratio:1 / 1 !important; }
+        #sc-lyrics .sc-ly-body .sc-ly-scroll {
+            padding:20px 20px 40px !important;
+            -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%) !important;
+            mask-image:linear-gradient(to bottom, transparent 0%, #000 8%, #000 92%, transparent 100%) !important;
+        }
+        /* Keep the compact lyrics stream below its fixed card heading.  The
+           scroll position is measured against this inset, so the first active
+           line can never render underneath the heading or above the card. */
+        #sc-lyrics .sc-ly-body .sc-ly-scroll {
+            padding-top:76px !important;
+            scroll-padding-top:76px !important;
+        }
+        @media (max-height:800px) {
+            #sc-lyrics .sc-ly-npv-art { width:100% !important; }
+            #sc-lyrics .sc-ly-body { inset:auto !important; }
+        }
+        /* Windows display scaling makes a half-screen Chrome pane report a
+           ~1920px CSS viewport. Keep the mobile-width geometry on that range,
+           not only on the physical-pixel breakpoint above. */
+        @media (max-width:2200px) {
+            #lc-left-bar { width:60px !important; }
+            body { --sc-left:60px !important; --sc-right:620px !important; }
+            #app { left:88px !important; right:620px !important; }
+            #app > .l-container.l-content {
+                margin-left:16px !important;
+                margin-right:16px !important;
+                width:calc(100% - 32px) !important;
+            }
+            #sc-lyrics { width:600px !important; }
+        }
+        /* State-driven fallback for displays whose reported CSS viewport is
+           wider than every physical-window breakpoint. */
+        body:has(#lc-left-bar:not(.expanded)) { --sc-left:60px !important; --sc-right:420px !important; }
+        body:has(#lc-left-bar:not(.expanded)) #lc-left-bar { width:60px !important; }
+        body:has(#lc-left-bar:not(.expanded)) #app { left:88px !important; right:420px !important; }
+        body:has(#lc-left-bar:not(.expanded)) #app > .l-container.l-content {
+            margin-left:16px !important;
+            margin-right:16px !important;
+            width:calc(100% - 32px) !important;
+        }
+        body:has(#lc-left-bar:not(.expanded)) #sc-lyrics { width:400px !important; }
+        /* Both outside edges and the drag target resolve against the same tracks. */
+        html:not(.sc-phone) body[data-lc-split] {
+            --lc-gap:10px;
+            --lc-rail:72px;
+            --lc-pane:min(var(--lc-requested-pane,400px), max(240px,calc(100vw - var(--lc-rail) - 380px)), 640px);
+            --lc-main-left:calc(2 * var(--lc-gap) + var(--lc-rail));
+            --lc-main-right:calc(2 * var(--lc-gap) + var(--lc-pane));
+        }
+        html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar.expanded) { --lc-rail:clamp(184px,var(--lc-library-request,24vw),min(500px,36vw)); }
+        html:not(.sc-phone) #lc-library-grip {
+            position:fixed; left:calc(var(--lc-gap) + var(--lc-rail)); top:var(--lc-shell-top);
+            bottom:12px; width:var(--lc-gap); z-index:10005; touch-action:none; cursor:col-resize;
+        }
+        #lc-library-grip:is(:hover,:focus-visible)::after { content:''; position:absolute; inset:8px 4px; background:#ffffff59; border-radius:2px; }
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar:not(.expanded) .sc-lib-head {
+            display:flex !important; flex-direction:column !important; height:auto !important; padding:0 !important; gap:8px !important;
+        }
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar:not(.expanded) :is(.sc-lib-create,.sc-lib-toggle) {
+            position:static !important; margin:0 !important; width:40px !important; min-width:0 !important;
+            height:40px !important; padding:0 !important; display:grid !important; place-items:center;
+        }
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar:not(.expanded) :is(.sc-lib-create span,.sc-lib-toggle span) {display:none !important;}
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar.expanded :is(.sc-sidebar-text-wrap,.sc-lib-toggle span,.sc-lib-create span,.sc-lib-tools,.sc-lib-chips) {display:flex !important;}
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar.expanded .sc-sidebar-text-wrap {flex-direction:column;}
+        html:not(.sc-phone) body:has(.listenDetails__trackList) .fullHero {container-type:inline-size;}
+        html:not(.sc-phone) body:has(.listenDetails__trackList) .fullHero__foreground {
+            --lc-cover-size:clamp(96px,22cqw,232px);
+            grid-template-columns:var(--lc-cover-size) 20px auto auto auto minmax(0,1fr) !important;
+            transform:none !important; margin:0 !important; padding:40px 24px 8px !important;
+        }
+        html:not(.sc-phone) body:has(.listenDetails__trackList) .fullHero__artwork,
+        html:not(.sc-phone) body:has(.listenDetails__trackList) .fullHero__artwork :is(.listenArtworkWrapper,.listenArtworkWrapper__artwork,.image,.sc-artwork,img) {
+            width:var(--lc-cover-size) !important; height:var(--lc-cover-size) !important; max-width:100% !important;
+        }
+        html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar) #lc-left-bar { left:var(--lc-gap) !important; width:var(--lc-rail) !important; box-sizing:border-box !important; }
+        html:not(.sc-phone) body[data-lc-split] :is(#app,#lc-left-bar,#sc-lyrics,.webiIframe) { transition:none !important; }
+        html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar) #app,
+        html:not(.sc-phone) body[data-lc-split].sc-webi:not(.sc-track) .webiIframe {
+            left:var(--lc-main-left) !important; right:var(--lc-main-right) !important;
+            width:calc(100% - var(--lc-main-left) - var(--lc-main-right)) !important; min-width:0 !important; box-sizing:border-box !important;
+        }
+        html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar) #app > .l-container.l-content {
+            margin-inline:0 !important; width:100% !important; min-width:0 !important; box-sizing:border-box !important;
+        }
+        html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar) #sc-lyrics {
+            right:var(--lc-gap) !important; width:var(--lc-pane) !important; min-width:0 !important; box-sizing:border-box !important;
+        }
+        #lc-pane-grip { position:fixed; right:calc(var(--lc-pane) + var(--lc-gap)); top:var(--lc-shell-top);
+            bottom:12px; width:var(--lc-gap); z-index:10005; cursor:col-resize; touch-action:none; }
+        #lc-pane-grip:is(:hover,:focus-visible)::after { content:''; position:absolute; inset:8px 4px; background:#ffffff59; border-radius:2px; }
+        @media (max-width:900px) {
+            html:not(.sc-phone) body[data-lc-split] { --lc-main-right:var(--lc-gap); }
+            #lc-pane-grip { display:none; }
+        }
+        html:not(.sc-phone) body:has(#lc-left-bar:not(.expanded)) #lc-left-bar {
+            width:72px !important; box-sizing:border-box !important; padding-inline:0 !important;
+            align-items:center !important;
+        }
+        #lc-left-bar:not(.expanded) :is(.sc-lib-head,#sc-sidebar-dynamic-container,.sc-sidebar-row) {
+            width:100% !important; min-width:0 !important; box-sizing:border-box !important;
+            padding-inline:0 !important; margin-inline:0 !important; align-items:center !important;
+        }
+        #lc-left-bar:not(.expanded) .sc-sidebar-row {
+            display:grid !important; place-items:center !important; grid-template-columns:48px !important;
+            justify-content:center !important; flex:none !important; height:64px !important; margin-block:0 !important;
+        }
+        #lc-left-bar:not(.expanded) .sc-sidebar-text-wrap { display:none !important; }
+        #lc-left-bar:not(.expanded) :is(.sc-sidebar-icon-box,.sc-sidebar-liked-box,.sc-sidebar-thumb) {
+            width:48px !important; min-width:48px !important; height:48px !important;
+            margin:0 !important; padding:0 !important; object-fit:cover !important;
+        }
+        .fullHero .soundTitle__playButton:has(.lc-set-tools) {
+            display:flex !important; align-items:center !important; width:max-content !important;
+            gap:24px !important; z-index:3;
+        }
+        .lc-set-tools { display:flex; align-items:center; gap:clamp(8px,1.5vw,24px); height:56px; }
+        .lc-set-tools button,.lc-set-tools summary {
+            display:grid; place-items:center; background:none; border:0; color:#aaa8b2;
+            width:32px; height:40px; padding:0; cursor:pointer; list-style:none; font-size:24px;
+        }
+        .lc-set-tools button:disabled { opacity:.45; cursor:default; }
+        .fullHero .soundTitle__playButton .lc-set-tools svg { width:30px !important; height:30px !important; }
+        .lc-set-tools .lc-cover { width:38px; height:48px; object-fit:cover; border:2px solid #aaa; border-radius:7px; box-sizing:border-box; }
+        .lc-set-tools details { position:relative; }
+        .lc-set-tools details div { position:absolute; top:100%; right:0; background:#252427; padding:6px; border-radius:6px; z-index:5; }
+        .lc-set-tools details button { display:block; width:max-content; min-width:120px; text-align:left; padding:0 12px; font-size:14px; }
+        body:has(.lc-set-tools) .listenEngagement__footer .soundActions { display:none !important; }
+        body:has(#lc-dynamic-bg) { isolation:isolate; }
+        body:has(#lc-dynamic-bg)::before { content:none; }
+        #lc-dynamic-bg { inset:0 !important; width:auto !important; height:auto !important; z-index:-1 !important;
+            overflow:hidden; transform:none; filter:none !important; background-color:#101012; }
+        #lc-dynamic-bg::before { content:''; position:absolute; inset:0; background:inherit;
+            filter:blur(calc(var(--sc-bg-blur,80) * 1px)) saturate(1.6) brightness(calc(var(--sc-bg-brightness,.4) * 1.375));
+            transform:scale(1.3); }
+        #lc-dynamic-bg canvas { position:absolute; inset:0; width:100%; height:100%; opacity:0;
+            filter:saturate(2.5) brightness(calc(var(--sc-bg-brightness,.4) * 1.625)); }
+        #lc-dynamic-bg.lc-fluid-ready canvas { opacity:1; }
+        @media (prefers-reduced-transparency:no-preference) {
+            html body #lc-left-bar, html body #sc-lyrics {
+                background:rgba(30,30,32,.55) !important;
+                backdrop-filter:blur(40px) saturate(180%) !important;
+                box-shadow:inset 0 0 0 1px rgba(255,255,255,.08) !important;
+            }
+            html body #app > .l-container.l-content {
+                background:rgba(22,22,24,.62) !important;
+                box-shadow:inset 0 0 0 1px rgba(255,255,255,.08) !important;
+            }
+            html body #lc-top-bar :is(.sc-top-search-wrap,.sc-top-history,.sc-top-tool,.sc-top-home,.sc-top-profile-btn),
+            html body div.playControls section.playControls__inner {
+                background:rgba(40,40,44,.5) !important;
+                backdrop-filter:blur(30px) saturate(180%) !important;
+                box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.08),0 2px 12px rgba(0,0,0,.25) !important;
+            }
+        }
+
+        /* Final Spotify-parity pass: the three surfaces share one gutter and
+           the album art gradient remains visible through the glass. */
+        html:not(.sc-phone) body[data-lc-split] {
+            --lc-gap:10px !important;
+        }
+        html:not(.sc-phone) body[data-lc-split] #lc-left-bar {
+            left:var(--lc-gap) !important;
+        }
+        html:not(.sc-phone) body[data-lc-split] #app {
+            left:var(--lc-main-left) !important;
+            right:var(--lc-main-right) !important;
+            width:calc(100% - var(--lc-main-left) - var(--lc-main-right)) !important;
+        }
+        html:not(.sc-phone) body[data-lc-split] #sc-lyrics {
+            right:var(--lc-gap) !important;
+        }
+        html:not(.sc-phone) body[data-lc-split] #app > .l-container.l-content {
+            margin:0 !important;
+            width:100% !important;
+            border-radius:18px !important;
+        }
+        #lc-dynamic-bg::before {
+            filter:blur(calc(var(--sc-bg-blur,80) * 1px)) saturate(1.45)
+                brightness(calc(var(--sc-bg-brightness,.58) * 1.55)) !important;
+        }
+        #lc-dynamic-bg canvas {
+            filter:saturate(2.15)
+                brightness(calc(var(--sc-bg-brightness,.58) * 1.7)) !important;
+        }
+        html body #lc-left-bar,
+        html body #sc-lyrics {
+            background:rgba(30,30,34,.46) !important;
+            backdrop-filter:blur(38px) saturate(170%) !important;
+        }
+        html body #app > .l-container.l-content {
+            background:rgba(22,22,25,.46) !important;
+            backdrop-filter:blur(30px) saturate(155%) !important;
+        }
+        /* Spotify keeps the action row on one 56px baseline, with equal
+           hitboxes and no inline baseline drift from native SoundCloud CSS. */
+        .fullHero .soundTitle__playButton:has(.lc-set-tools) {
+            align-items:center !important;
+            gap:20px !important;
+        }
+        .fullHero .lc-spotify-meta {
+            grid-column:4 / 6 !important;
+            grid-row:3 !important;
+            align-self:center !important;
+            display:flex !important;
+            align-items:center !important;
+            min-width:0 !important;
+            height:24px !important;
+            margin:0 0 0 8px !important;
+            color:rgba(235,235,245,.62) !important;
+            font-size:13px !important;
+            font-weight:600 !important;
+            line-height:24px !important;
+            white-space:nowrap !important;
+        }
+        .fullHero .soundTitle__username { grid-column:3 !important; }
+        .lc-set-tools {
+            height:56px !important;
+            align-items:center !important;
+            gap:16px !important;
+        }
+        .lc-set-tools button,
+        .lc-set-tools summary {
+            width:40px !important;
+            height:40px !important;
+            line-height:0 !important;
+            display:grid !important;
+            place-items:center !important;
+        }
+        .lc-set-tools svg { width:22px !important; height:22px !important; }
+        /* Prevent the sidebar lyric text from being clipped at the top while
+           retaining the word-by-word animation in fullscreen. */
+        #sc-lyrics .sc-ly-body { overflow:hidden !important; }
+        #sc-lyrics .sc-ly-body .sc-ly-scroll { overscroll-behavior:contain; }
+
+        /* Spotify-style topbar: a single 64px alignment frame with the logo
+           at the far left, centered home/search controls, and compact actions
+           aligned to the right edge. */
+        #lc-top-bar {
+            height:64px !important;
+            padding:0 28px !important;
+            display:flex !important;
+            align-items:center !important;
+            justify-content:space-between !important;
+        }
+        #lc-top-bar .sc-top-left,
+        #lc-top-bar .sc-top-center,
+        #lc-top-bar .sc-top-nav-right {
+            height:40px !important;
+            display:flex !important;
+            align-items:center !important;
+            transform:none !important;
+        }
+        #lc-top-bar .sc-top-left { gap:0 !important; }
+        #lc-top-bar .sc-top-left :is(.sc-top-more,.sc-top-history,.sc-top-tool) { display:none !important; }
+        #lc-top-bar .sc-top-logo {
+            width:40px !important;
+            height:40px !important;
+            display:flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            color:#fff !important;
+            border-radius:50% !important;
+        }
+        #lc-top-bar .sc-top-logo svg { width:30px !important; height:30px !important; }
+        #lc-top-bar .sc-top-center {
+            position:absolute !important;
+            left:50% !important;
+            top:50% !important;
+            height:40px !important;
+            gap:10px !important;
+            transform:translate(-50%,-50%) !important;
+        }
+        #lc-top-bar .sc-top-home,
+        #lc-top-bar .sc-top-search-wrap {
+            height:40px !important;
+            box-sizing:border-box !important;
+        }
+        #lc-top-bar .sc-top-home { width:40px !important; }
+        #lc-top-bar .sc-top-search-wrap {
+            width:400px !important;
+            min-width:400px !important;
+            max-width:400px !important;
+            margin:0 !important;
+        }
+        #lc-top-bar .sc-top-nav-right { gap:8px !important; margin-left:auto !important; }
+        #lc-top-bar .sc-top-nav-right > :is([data-act="import"],a[href="/upload"],a[href="/you/library"],[data-act="settings"]) { display:none !important; }
+        #lc-top-bar .sc-top-premium {
+            display:inline-flex !important;
+            align-items:center !important;
+            justify-content:center !important;
+            height:34px !important;
+            padding:0 18px !important;
+            border-radius:999px !important;
+            background:#fff !important;
+            color:#151515 !important;
+            font-size:12px !important;
+            font-weight:700 !important;
+            text-decoration:none !important;
+            white-space:nowrap !important;
+        }
+        #lc-top-bar .sc-top-install {
+            display:inline-flex !important;
+            align-items:center !important;
+            height:40px !important;
+            padding:0 8px !important;
+            color:rgba(255,255,255,.72) !important;
+            font-size:13px !important;
+            font-weight:600 !important;
+            text-decoration:none !important;
+            white-space:nowrap !important;
+        }
+        #lc-top-bar .sc-note-bell { display:flex !important; }
+        #lc-top-bar .sc-top-profile-btn { width:40px !important; height:40px !important; margin:0 !important; padding:4px !important; }
+        #lc-top-bar .sc-top-profile-btn img { width:32px !important; height:32px !important; }
+
+        /* Match Spotify's glossy control treatment: translucent charcoal
+           capsules with a crisp inner highlight instead of flat dark fills. */
+        #lc-top-bar .sc-top-home,
+        #lc-top-bar .sc-top-search-wrap,
+        #lc-top-bar .sc-top-icon,
+        #lc-top-bar .sc-top-profile-btn,
+        #lc-top-bar .sc-top-cart {
+            background:rgba(35,35,39,.72) !important;
+            border:1px solid rgba(255,255,255,.14) !important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.24),
+                       inset 0 0 0 1px rgba(255,255,255,.06),
+                       0 3px 14px rgba(0,0,0,.24) !important;
+            backdrop-filter:blur(24px) saturate(180%) !important;
+        }
+        #lc-top-bar .sc-top-home:hover,
+        #lc-top-bar .sc-top-icon:hover,
+        #lc-top-bar .sc-top-profile-btn:hover,
+        #lc-top-bar .sc-top-cart:hover {
+            background:rgba(65,65,70,.78) !important;
+            border-color:rgba(255,255,255,.24) !important;
+        }
+        #lc-top-bar .sc-top-search-wrap {
+            background:rgba(32,32,36,.76) !important;
+            border-radius:999px !important;
+        }
+        #lc-top-bar .sc-top-search-wrap input { color:#f4f4f4 !important; }
+        #lc-top-bar .sc-top-cart { display:flex !important; width:40px !important; height:40px !important; }
+        #lc-top-bar .sc-top-friends { display:flex !important; }
+
+        /* Spotify's backdrop is lifted slightly above black; retain the
+           artwork tint while restoring the soft glass depth. */
+        html body #app > .l-container.l-content {
+            background:linear-gradient(180deg,rgba(58,59,63,.72),rgba(28,28,32,.58)) !important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.10),
+                       inset 0 0 0 1px rgba(255,255,255,.07),
+                       0 10px 30px rgba(0,0,0,.18) !important;
+        }
+        html body #lc-left-bar,
+        html body #sc-lyrics {
+            background:linear-gradient(180deg,rgba(45,43,49,.66),rgba(24,23,28,.56)) !important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.10),
+                       inset 0 0 0 1px rgba(255,255,255,.07),
+                       0 10px 30px rgba(0,0,0,.18) !important;
+        }
+        @media (max-width:900px) {
+            #lc-top-bar { padding:0 14px !important; }
+            #lc-top-bar .sc-top-search-wrap { width:min(400px,calc(100vw - 250px)) !important; min-width:180px !important; }
+            #lc-top-bar .sc-top-premium,
+            #lc-top-bar .sc-top-install { display:none !important; }
+        }
+        @media (max-width:1200px) {
+            #lc-top-bar .sc-top-premium,
+            #lc-top-bar .sc-top-install { display:none !important; }
+            #lc-top-bar .sc-top-search-wrap { width:min(400px,calc(100vw - 300px)) !important; min-width:220px !important; }
+        }
     `);
+    // Tampermonkey may finish the installed release script after the async dev
+    // loader. Re-append this build's stylesheet once the other userscript has
+    // settled so the local preview remains the final cascade.
+    setTimeout(() => {
+        try {
+            const marker = 'Final dev preview geometry';
+            const style = Array.from(document.querySelectorAll('style')).find((s) => s.textContent.includes(marker));
+            if (style && style.parentNode) style.parentNode.appendChild(style);
+        } catch (e) {}
+    }, 1800);
 
     /* ---------- In-app navigation ----------
        SoundCloud's router picks up clicks on any real <a>, so going through one keeps the page
@@ -8869,6 +9724,199 @@
     };
 
     /* ---------- Dynamic background ---------- */
+    // Kawarp 1.3.1, MIT, copyright Better Lyrics. Embedded from the LiquidMusic theme.
+    const ArtworkRenderer = (function () {
+var __lmK=(()=>{var _=Object.defineProperty;var v=Object.getOwnPropertyDescriptor;var E=Object.getOwnPropertyNames;var F=Object.prototype.hasOwnProperty;var b=(h,e)=>{for(var i in e)_(h,i,{get:e[i],enumerable:!0})},S=(h,e,i,t)=>{if(e&&typeof e=="object"||typeof e=="function")for(let r of E(e))!F.call(h,r)&&r!==i&&_(h,r,{get:()=>e[r],enumerable:!(t=v(e,r))||t.enumerable});return h};var R=h=>S(_({},"__esModule",{value:!0}),h);var O={};b(O,{Kawarp:()=>T,default:()=>C});const f={sampleWidth:128,sampleHeight:72,downsampleFactor:2,frameRate:0,smoothing:0},A=.25,I=8,c=(h,e,i,t)=>typeof h=="number"&&Number.isFinite(h)?Math.min(t,Math.max(i,h)):e,x=h=>"naturalWidth"in h?[h.naturalWidth,h.naturalHeight]:"videoWidth"in h?[h.videoWidth,h.videoHeight]:"displayWidth"in h?[h.displayWidth,h.displayHeight]:[h.width,h.height],d=`
+  attribute vec2 a_position;
+  attribute vec2 a_texCoord;
+  varying vec2 v_texCoord;
+  void main() {
+    gl_Position = vec4(a_position, 0.0, 1.0);
+    v_texCoord = a_texCoord;
+  }
+`,P=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform vec2 u_resolution;
+  uniform float u_offset;
+  varying vec2 v_texCoord;
+
+  void main() {
+    highp vec2 texelSize = 1.0 / u_resolution;
+    highp vec4 color = vec4(0.0);
+
+    color += texture2D(u_texture, v_texCoord + vec2(-u_offset, -u_offset) * texelSize);
+    color += texture2D(u_texture, v_texCoord + vec2(u_offset, -u_offset) * texelSize);
+    color += texture2D(u_texture, v_texCoord + vec2(-u_offset, u_offset) * texelSize);
+    color += texture2D(u_texture, v_texCoord + vec2(u_offset, u_offset) * texelSize);
+
+    gl_FragColor = color * 0.25;
+  }
+`,B=`
+  precision highp float;
+  uniform sampler2D u_texture1;
+  uniform sampler2D u_texture2;
+  uniform float u_blend;
+  varying vec2 v_texCoord;
+
+  void main() {
+    vec4 color1 = texture2D(u_texture1, v_texCoord);
+    vec4 color2 = texture2D(u_texture2, v_texCoord);
+    gl_FragColor = mix(color1, color2, u_blend);
+  }
+`,w=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform vec3 u_tintColor;
+  uniform float u_tintIntensity;
+  varying vec2 v_texCoord;
+
+  void main() {
+    vec4 color = texture2D(u_texture, v_texCoord);
+    float luma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+
+    // darkMask: 1.0 for black, 0.0 for luma >= 0.5
+    float darkMask = 1.0 - smoothstep(0.0, 0.5, luma);
+
+    // Blend dark areas toward tint color
+    color.rgb = mix(color.rgb, u_tintColor, darkMask * u_tintIntensity);
+
+    gl_FragColor = color;
+  }
+`,y=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform float u_time;
+  uniform float u_intensity;
+  varying vec2 v_texCoord;
+
+  vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+  vec3 permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
+
+  float snoise(vec2 v) {
+    const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                        -0.577350269189626, 0.024390243902439);
+    vec2 i  = floor(v + dot(v, C.yy));
+    vec2 x0 = v - i + dot(i, C.xx);
+    vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+    vec4 x12 = x0.xyxy + C.xxzz;
+    x12.xy -= i1;
+    i = mod289(i);
+    vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+    vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x12.xy,x12.xy), dot(x12.zw,x12.zw)), 0.0);
+    m = m*m; m = m*m;
+    vec3 x = 2.0 * fract(p * C.www) - 1.0;
+    vec3 h = abs(x) - 0.5;
+    vec3 ox = floor(x + 0.5);
+    vec3 a0 = x - ox;
+    m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
+    vec3 g;
+    g.x = a0.x * x0.x + h.x * x0.y;
+    g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+    return 130.0 * dot(m, g);
+  }
+
+  void main() {
+    vec2 uv = v_texCoord;
+    float t = u_time * 0.05;
+
+    vec2 center = uv - 0.5;
+    float centerWeight = 1.0 - smoothstep(0.0, 0.7, length(center));
+
+    // Large-scale movement (slow, big blobs)
+    float n1 = snoise(uv * 0.35 + vec2(t, t * 0.7));
+    float n2 = snoise(uv * 0.35 + vec2(-t * 0.8, t * 0.5) + vec2(50.0, 50.0));
+
+    // Medium-scale detail (adds organic movement)
+    float n3 = snoise(uv * 0.9 + vec2(t * 1.2, -t) + vec2(100.0, 0.0));
+    float n4 = snoise(uv * 0.9 + vec2(-t, t * 1.1) + vec2(0.0, 100.0));
+
+    // Combine two octaves
+    vec2 warp = vec2(
+      n1 * 0.65 + n3 * 0.35,
+      n2 * 0.65 + n4 * 0.35
+    ) * centerWeight;
+
+    vec2 warpedUV = uv + warp * u_intensity;
+    warpedUV = clamp(warpedUV, 0.0, 1.0);
+
+    gl_FragColor = texture2D(u_texture, warpedUV);
+  }
+`,U=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform float u_saturation;
+  uniform float u_dithering;
+  uniform float u_time;
+  uniform float u_scale;
+  uniform vec2 u_resolution;
+  varying vec2 v_texCoord;
+
+  highp float hash(highp vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  void main() {
+    vec2 uv = (v_texCoord - 0.5) / u_scale + 0.5;
+    uv = clamp(uv, 0.0, 1.0);
+
+    vec4 color = texture2D(u_texture, uv);
+
+    vec2 center = v_texCoord - 0.5;
+    float vignette = 1.0 - dot(center, center) * 0.3;
+    color.rgb *= vignette;
+
+    float gray = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+    color.rgb = mix(vec3(gray), color.rgb, u_saturation);
+
+    highp vec2 pixelPos = floor(v_texCoord * u_resolution);
+    highp float noise = hash(vec3(pixelPos, floor(u_time * 60.0)));
+    color.rgb += (noise - 0.5) * u_dithering;
+
+    gl_FragColor = color;
+  }
+`,L=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform vec2 u_texelSize;
+  varying vec2 v_texCoord;
+
+  void main() {
+    vec2 offset = u_texelSize * 0.25;
+    gl_FragColor = 0.25 * (
+      texture2D(u_texture, v_texCoord + vec2(-offset.x, -offset.y)) +
+      texture2D(u_texture, v_texCoord + vec2(offset.x, -offset.y)) +
+      texture2D(u_texture, v_texCoord + vec2(-offset.x, offset.y)) +
+      texture2D(u_texture, v_texCoord + vec2(offset.x, offset.y))
+    );
+  }
+`,D=`
+  precision highp float;
+  uniform sampler2D u_texture;
+  uniform sampler2D u_history;
+  uniform float u_response;
+  uniform float u_minStep;
+  varying vec2 v_texCoord;
+
+  void main() {
+    vec4 history = texture2D(u_history, v_texCoord);
+    vec4 current = texture2D(u_texture, v_texCoord);
+    vec4 blended = mix(history, current, u_response);
+    vec4 remaining = current - history;
+    vec4 minimal = history + sign(remaining) * min(abs(remaining), vec4(u_minStep));
+    gl_FragColor = mix(
+      minimal,
+      blended,
+      step(abs(minimal - history), abs(blended - history))
+    );
+  }
+`;class T{canvas;gl;halfFloatExt=null;halfFloatLinearExt=null;blurProgram;blendProgram;tintProgram;warpProgram;outputProgram;positionBuffer;texCoordBuffer;sourceTexture;blurFBO1;blurFBO2;currentAlbumFBO;nextAlbumFBO;warpFBO;animationId=null;lastFrameTime=0;accumulatedTime=0;isPlaying=!1;disposed=!1;isTransitioning=!1;transitionStartTime=0;_transitionDuration;_warpIntensity;_blurPasses;_animationSpeed;_targetAnimationSpeed;_saturation;_tintColor;_tintIntensity;_dithering;_scale;hasImage=!1;gl2;halfFloatRenderTargets=!1;float32RenderTargets=!1;floatLinearFiltering=!1;_highPrecisionOutput=!1;highPrecisionInputRequested;activeSourceTexture;imageSourceWidth=0;imageSourceHeight=0;videoFrameWidth=0;videoFrameHeight=0;video=null;videoLoadCount=0;shownVideoLoad=0;videoOptions={...f};videoCallbackId=null;videoUploadTexture=null;videoStages=[];videoHistory=[];videoHistoryIndex=0;hasVideoHistory=!1;videoSmoothingTarget=null;videoSmoothingTargetAt=0;videoSmoothedAt=0;videoHistoryStep=0;videoSampleSlot=Number.NEGATIVE_INFINITY;videoTargetsStale=!0;videoSourceWidth=0;videoSourceHeight=0;videoFrameTime=0;videoMediaTime=0;videoFrameShown=!1;videoFramePending=!1;retainedVideoFrame=null;samplingPrograms=null;sampleTargets=[];sampleTargetsLayout=[0,0,0];pendingSampleSize=0;samplePixelBuffer=null;pendingSample=null;attribs;uniforms;constructor(e,i={}){this.canvas=e;const t={alpha:!0,antialias:!1,depth:!1,stencil:!1,preserveDrawingBuffer:!0,powerPreference:"high-performance"},r=i.highPrecisionInput||i.highPrecisionOutput?e.getContext("webgl2",t):null,s=r??e.getContext("webgl",t);if(!s)throw new Error("WebGL not supported");this.gl=s,this.gl2=r,this.highPrecisionInputRequested=!!r&&!!i.highPrecisionInput,this.halfFloatExt=s.getExtension("OES_texture_half_float"),this.halfFloatLinearExt=s.getExtension("OES_texture_half_float_linear"),r&&(this.float32RenderTargets=!!r.getExtension("EXT_color_buffer_float"),this.halfFloatRenderTargets=this.float32RenderTargets||!!r.getExtension("EXT_color_buffer_half_float"),this.floatLinearFiltering=!!r.getExtension("OES_texture_float_linear")),this._warpIntensity=i.warpIntensity??1,this._blurPasses=i.blurPasses??8,this._animationSpeed=i.animationSpeed??1,this._targetAnimationSpeed=this._animationSpeed,this._transitionDuration=i.transitionDuration??1e3,this._saturation=i.saturation??1.5,this._tintColor=i.tintColor??[.157,.157,.235],this._tintIntensity=i.tintIntensity??.15,this._dithering=i.dithering??.008,this._scale=i.scale??1,this.blurProgram=this.createProgram(d,P),this.blendProgram=this.createProgram(d,B),this.tintProgram=this.createProgram(d,w),this.warpProgram=this.createProgram(d,y),this.outputProgram=this.createProgram(d,U),this.attribs={position:s.getAttribLocation(this.blurProgram,"a_position"),texCoord:s.getAttribLocation(this.blurProgram,"a_texCoord")},this.uniforms={blur:{resolution:s.getUniformLocation(this.blurProgram,"u_resolution"),texture:s.getUniformLocation(this.blurProgram,"u_texture"),offset:s.getUniformLocation(this.blurProgram,"u_offset")},blend:{texture1:s.getUniformLocation(this.blendProgram,"u_texture1"),texture2:s.getUniformLocation(this.blendProgram,"u_texture2"),blend:s.getUniformLocation(this.blendProgram,"u_blend")},warp:{texture:s.getUniformLocation(this.warpProgram,"u_texture"),time:s.getUniformLocation(this.warpProgram,"u_time"),intensity:s.getUniformLocation(this.warpProgram,"u_intensity")},tint:{texture:s.getUniformLocation(this.tintProgram,"u_texture"),tintColor:s.getUniformLocation(this.tintProgram,"u_tintColor"),tintIntensity:s.getUniformLocation(this.tintProgram,"u_tintIntensity")},output:{texture:s.getUniformLocation(this.outputProgram,"u_texture"),saturation:s.getUniformLocation(this.outputProgram,"u_saturation"),dithering:s.getUniformLocation(this.outputProgram,"u_dithering"),time:s.getUniformLocation(this.outputProgram,"u_time"),scale:s.getUniformLocation(this.outputProgram,"u_scale"),resolution:s.getUniformLocation(this.outputProgram,"u_resolution")}},this.positionBuffer=this.createBuffer(new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1])),this.texCoordBuffer=this.createBuffer(new Float32Array([0,0,1,0,0,1,0,1,1,0,1,1])),this.sourceTexture=this.createTexture(),this.activeSourceTexture=this.sourceTexture,this.blurFBO1=this.createFramebuffer(128,128,!0),this.blurFBO2=this.createFramebuffer(128,128,!0),this.currentAlbumFBO=this.createFramebuffer(128,128,!0),this.nextAlbumFBO=this.createFramebuffer(128,128,!0);const a=Math.max(1,e.width||640),n=Math.max(1,e.height||360);this.warpFBO=this.createFramebuffer(a,n,!0),i.highPrecisionOutput&&this.applyFloatDrawingBuffer()}get highPrecisionOutput(){return this._highPrecisionOutput}get highPrecisionInput(){return this.highPrecisionInputRequested&&this.float32RenderTargets}get warpIntensity(){return this._warpIntensity}set warpIntensity(e){this._warpIntensity=Math.max(0,Math.min(1,e))}get blurPasses(){return this._blurPasses}set blurPasses(e){const i=Math.max(0,Math.min(40,Math.floor(e)));i!==this._blurPasses&&(this._blurPasses=i,this.hasImage&&this.reblurCurrentImage())}get animationSpeed(){return this._targetAnimationSpeed}set animationSpeed(e){this._targetAnimationSpeed=Math.max(0,Math.min(16,e))}get transitionDuration(){return this._transitionDuration}set transitionDuration(e){this._transitionDuration=Math.max(0,Math.min(5e3,e))}get saturation(){return this._saturation}set saturation(e){this._saturation=Math.max(0,Math.min(3,e))}get tintColor(){return this._tintColor}set tintColor(e){const i=e.map(r=>Math.max(0,Math.min(1,r)));i.some((r,s)=>r!==this._tintColor[s])&&(this._tintColor=i,this.hasImage&&this.reblurCurrentImage())}get tintIntensity(){return this._tintIntensity}set tintIntensity(e){const i=Math.max(0,Math.min(1,e));i!==this._tintIntensity&&(this._tintIntensity=i,this.hasImage&&this.reblurCurrentImage())}get dithering(){return this._dithering}set dithering(e){this._dithering=Math.max(0,Math.min(.1,e))}get scale(){return this._scale}set scale(e){this._scale=Math.max(.01,Math.min(4,e))}setOptions(e){e.warpIntensity!==void 0&&(this.warpIntensity=e.warpIntensity),e.blurPasses!==void 0&&(this.blurPasses=e.blurPasses),e.animationSpeed!==void 0&&(this.animationSpeed=e.animationSpeed),e.transitionDuration!==void 0&&(this.transitionDuration=e.transitionDuration),e.saturation!==void 0&&(this.saturation=e.saturation),e.tintColor!==void 0&&(this.tintColor=e.tintColor),e.tintIntensity!==void 0&&(this.tintIntensity=e.tintIntensity),e.dithering!==void 0&&(this.dithering=e.dithering),e.scale!==void 0&&(this.scale=e.scale)}getOptions(){return{warpIntensity:this._warpIntensity,blurPasses:this._blurPasses,animationSpeed:this._targetAnimationSpeed,transitionDuration:this._transitionDuration,saturation:this._saturation,tintColor:this._tintColor,tintIntensity:this._tintIntensity,dithering:this._dithering,scale:this._scale}}async loadImage(e){if(!e)return;const i=this.videoLoadCount;let t=null;try{const a=await fetch(e,{mode:"cors"});if(a.ok){const n=await a.blob();t=await createImageBitmap(n)}}catch{}if(t||(t=await new Promise((a,n)=>{const o=new Image;o.crossOrigin="anonymous",o.onload=()=>a(o),o.onerror=()=>n(new Error(`Failed to load image: ${e}`)),o.src=e})),this.disposed||this.shownVideoLoad>i){"close"in t&&t.close();return}const r=!!this.video&&this.videoLoadCount!==i,s=this.gl;s.bindTexture(s.TEXTURE_2D,this.sourceTexture),s.pixelStorei(s.UNPACK_FLIP_Y_WEBGL,0),s.texImage2D(s.TEXTURE_2D,0,s.RGBA,s.RGBA,s.UNSIGNED_BYTE,t),[this.imageSourceWidth,this.imageSourceHeight]=x(t),"close"in t&&typeof t.close=="function"&&t.close(),this.processNewImage(this.sourceTexture,r)}loadImageElement(e){this.showImageElement(e,!1)}showImageElement(e,i){this.gl.bindTexture(this.gl.TEXTURE_2D,this.sourceTexture),this.gl.texImage2D(this.gl.TEXTURE_2D,0,this.gl.RGBA,this.gl.RGBA,this.gl.UNSIGNED_BYTE,e),[this.imageSourceWidth,this.imageSourceHeight]=x(e),this.processNewImage(this.sourceTexture,i)}loadImageData(e,i,t){this.gl.bindTexture(this.gl.TEXTURE_2D,this.sourceTexture),this.gl.texImage2D(this.gl.TEXTURE_2D,0,this.gl.RGBA,i,t,0,this.gl.RGBA,this.gl.UNSIGNED_BYTE,e instanceof Uint8ClampedArray?new Uint8Array(e.buffer):e),this.imageSourceWidth=i,this.imageSourceHeight=t,this.processNewImage()}loadFromImageData(e){this.loadImageData(e.data,e.width,e.height)}async loadBlob(e){const i=this.videoLoadCount,t=await createImageBitmap(e);if(this.disposed||this.shownVideoLoad>i){t.close();return}const r=!!this.video&&this.videoLoadCount!==i;this.showImageElement(t,r),t.close()}loadBase64(e){const i=e.startsWith("data:")?e:`data:image/png;base64,${e}`;return this.loadImage(i)}async loadArrayBuffer(e,i="image/png"){const t=new Blob([e],{type:i});return this.loadBlob(t)}loadGradient(e,i=135){const r=document.createElement("canvas");r.width=512,r.height=512;const s=r.getContext("2d");if(!s)return;const a=i*Math.PI/180,n=512/2-Math.cos(a)*512,o=512/2-Math.sin(a)*512,l=512/2+Math.cos(a)*512,u=512/2+Math.sin(a)*512,m=s.createLinearGradient(n,o,l,u);e.forEach((g,p)=>{m.addColorStop(p/(e.length-1),g)}),s.fillStyle=m,s.fillRect(0,0,512,512),this.loadImageElement(r)}loadVideo(e,i={}){if(this.disposed)return;if(typeof e.requestVideoFrameCallback!="function")throw new Error("Video sources require requestVideoFrameCallback");const t=this.video!==e;t&&(this.videoLoadCount++,this.unloadVideo(),this.video=e,this.videoFrameShown=!1,this.hasVideoHistory=!1,this.videoSampleSlot=Number.NEGATIVE_INFINITY);const r={sampleWidth:Math.round(c(i.sampleWidth,f.sampleWidth,1,1024)),sampleHeight:Math.round(c(i.sampleHeight,f.sampleHeight,1,1024)),downsampleFactor:c(i.downsampleFactor,f.downsampleFactor,1.25,4),frameRate:c(i.frameRate,f.frameRate,0,240),smoothing:c(i.smoothing,f.smoothing,0,1e4),onError:i.onError},s=this.videoOptions;(t||r.sampleWidth!==s.sampleWidth||r.sampleHeight!==s.sampleHeight||r.downsampleFactor!==s.downsampleFactor||r.smoothing>0!=s.smoothing>0)&&(this.videoTargetsStale=!0),this.videoOptions=r,this.requestVideoFrame(),e.readyState>=e.HAVE_CURRENT_DATA&&(t||e.paused&&this.videoTargetsStale)&&this.processVideoFrame(performance.now(),e.currentTime)}unloadVideo(){const e=this.video;e&&(this.videoCallbackId!==null&&(e.cancelVideoFrameCallback(this.videoCallbackId),this.videoCallbackId=null),e.removeEventListener("pause",this.resumeVideoCallbacks),this.video=null,this.videoFramePending=!1,this.releaseVideoTargets(),this.videoUploadTexture&&(this.gl.deleteTexture(this.videoUploadTexture),this.videoUploadTexture=null))}sampleSource(e=32){if(this.disposed||!this.hasImage)return Promise.resolve(null);const i=Math.round(c(e,32,1,128));if(this.pendingSample)return this.pendingSampleSize===i?this.pendingSample:this.pendingSample.then(()=>this.sampleSource(i));const t=this.gl,[r,s]=this.activeSourceTexture===this.sourceTexture?[this.imageSourceWidth,this.imageSourceHeight]:[this.videoFrameWidth,this.videoFrameHeight];this.prepareSampleTargets(r,s,i);let a=this.activeSourceTexture;for(const m of this.sampleTargets)this.drawDownsample(a,m),a=m.texture;const n=new Uint8Array(i*i*4),o=this.gl2;if(!o)return t.readPixels(0,0,i,i,t.RGBA,t.UNSIGNED_BYTE,n),Promise.resolve(n);this.samplePixelBuffer??=o.createBuffer(),o.bindBuffer(o.PIXEL_PACK_BUFFER,this.samplePixelBuffer),o.bufferData(o.PIXEL_PACK_BUFFER,n.byteLength,o.STREAM_READ),o.readPixels(0,0,i,i,o.RGBA,o.UNSIGNED_BYTE,0),o.bindBuffer(o.PIXEL_PACK_BUFFER,null);const l=o.fenceSync(o.SYNC_GPU_COMMANDS_COMPLETE,0);if(!l)return Promise.resolve(null);o.flush();const u=new Promise(m=>{const g=()=>{if(this.disposed){o.deleteSync(l),m(null);return}const p=o.clientWaitSync(l,0,0);if(p===o.TIMEOUT_EXPIRED){setTimeout(g,4);return}if(o.deleteSync(l),p===o.WAIT_FAILED){m(null);return}o.bindBuffer(o.PIXEL_PACK_BUFFER,this.samplePixelBuffer),o.getBufferSubData(o.PIXEL_PACK_BUFFER,0,n),o.bindBuffer(o.PIXEL_PACK_BUFFER,null),m(n)};setTimeout(g,0)}).finally(()=>{this.pendingSample=null});return this.pendingSample=u,this.pendingSampleSize=i,u}prepareSampleTargets(e,i,t){const[r,s,a]=this.sampleTargetsLayout;if(e===r&&i===s&&t===a)return;for(const l of this.sampleTargets)this.deleteFramebuffer(l);this.sampleTargets=[];let n=e,o=i;for(;n>t*2||o>t*2;)n=Math.max(t,Math.ceil(n/2)),o=Math.max(t,Math.ceil(o/2)),this.sampleTargets.push(this.createByteFramebuffer(n,o));this.sampleTargets.push(this.createByteFramebuffer(t,t)),this.sampleTargetsLayout=[e,i,t]}createByteFramebuffer(e,i){return this.gl2?this.createSizedFramebuffer(e,i,this.gl2.RGBA8):this.createFramebuffer(e,i)}requestVideoFrame(){!this.video||this.videoCallbackId!==null||(this.videoCallbackId=this.video.requestVideoFrameCallback(this.handleVideoFrame))}handleVideoFrame=(e,i)=>{this.videoCallbackId=null;const t=this.video;if(!t||this.disposed)return;if(!this.isPlaying&&!t.paused){this.videoFramePending=!0,t.addEventListener("pause",this.resumeVideoCallbacks,{once:!0});return}this.requestVideoFrame();const{frameRate:r}=this.videoOptions;if(r>0&&!t.paused){const s=1e3/r;if(e<this.videoSampleSlot+s*.75)return}this.processVideoFrame(e,i.mediaTime)};resumeVideoCallbacks=()=>{this.requestVideoFrame()};processVideoFrame(e,i){const t=this.video;if(!t||t.readyState<t.HAVE_CURRENT_DATA||t.videoWidth===0||t.videoHeight===0)return;const r=this.gl,s=e-this.videoFrameTime;try{this.prepareVideoTargets(t.videoWidth,t.videoHeight),r.activeTexture(r.TEXTURE0),r.bindTexture(r.TEXTURE_2D,this.videoUploadTexture),r.pixelStorei(r.UNPACK_FLIP_Y_WEBGL,!0),r.texImage2D(r.TEXTURE_2D,0,r.RGBA,r.RGBA,r.UNSIGNED_BYTE,t)}catch(u){const{onError:m}=this.videoOptions;this.unloadVideo(),m?.(u);return}finally{r.pixelStorei(r.UNPACK_FLIP_Y_WEBGL,!1)}let a=this.videoUploadTexture;for(const u of this.videoStages)this.drawDownsample(a,u),a=u.texture;const{smoothing:n}=this.videoOptions;let o=!1;if(n>0){const u=s/1e3*t.playbackRate,m=Math.abs(i-this.videoMediaTime-u)>A;!this.hasVideoHistory||!this.videoFrameShown||!this.isPlaying||t.paused||m?(a=this.drawSmoothing(a,1),this.videoSmoothingTarget=null):(this.videoSmoothingTarget||(this.videoSmoothedAt=e),this.videoSmoothingTarget=a,this.videoSmoothingTargetAt=e,o=!0),this.hasVideoHistory=!0}else this.hasVideoHistory=!1;const{frameRate:l}=this.videoOptions;if(l>0){const u=1e3/l;this.videoSampleSlot=e-this.videoSampleSlot>u*2?e:this.videoSampleSlot+u}this.videoFrameTime=e,this.videoMediaTime=i,this.videoFrameWidth=this.videoOptions.sampleWidth,this.videoFrameHeight=this.videoOptions.sampleHeight,o||this.showVideoFrame(a)}advanceVideoSmoothing(e){const i=this.videoSmoothingTarget;if(!i)return;const{smoothing:t}=this.videoOptions,r=e-this.videoSmoothingTargetAt>=t*I,s=Math.max(0,e-this.videoSmoothedAt);this.videoSmoothedAt=e;const a=r?1:1-Math.exp(-s/t);this.activeSourceTexture=this.drawSmoothing(i,a),this.releaseRetainedVideoFrame(),this.blurSourceInto(this.nextAlbumFBO),r&&(this.videoSmoothingTarget=null)}showVideoFrame(e){this.videoFrameShown?(this.activeSourceTexture=e,this.releaseRetainedVideoFrame(),this.blurSourceInto(this.nextAlbumFBO)):(this.videoFrameShown=!0,this.shownVideoLoad=this.videoLoadCount,this.processNewImage(e),this.isPlaying||(this.isTransitioning=!1)),this.isPlaying||this.render(this.accumulatedTime)}prepareVideoTargets(e,i){if(!this.videoTargetsStale&&e===this.videoSourceWidth&&i===this.videoSourceHeight)return;this.releaseVideoTargets(),this.videoUploadTexture??=this.createTexture();const{sampleWidth:t,sampleHeight:r,downsampleFactor:s,smoothing:a}=this.videoOptions;let n=e,o=i;for(;n>t*s||o>r*s;){const l=Math.max(t,Math.ceil(n/s)),u=Math.max(r,Math.ceil(o/s));if(l===n&&u===o)break;n=l,o=u,this.videoStages.push(this.createFramebuffer(n,o,!0))}if(this.videoStages.push(this.createFramebuffer(t,r,!0)),a>0){const l=this.highPrecisionInputRequested&&this.float32RenderTargets;for(let m=0;m<2;m++)this.videoHistory.push(this.gl2&&l?this.createSizedFramebuffer(t,r,this.gl2.RGBA32F):this.createFramebuffer(t,r,!0));const u=this.gl2?this.halfFloatRenderTargets:!!(this.halfFloatExt&&this.halfFloatLinearExt);this.videoHistoryStep=l?this.float32RenderTargets?0:1/255:u?1/1024:1/255}this.hasVideoHistory=!1,this.videoSourceWidth=e,this.videoSourceHeight=i,this.videoTargetsStale=!1}releaseVideoTargets(){for(const e of[...this.videoStages,...this.videoHistory])e.texture===this.activeSourceTexture?(this.releaseRetainedVideoFrame(),this.retainedVideoFrame=e):this.deleteFramebuffer(e);this.videoStages=[],this.videoHistory=[],this.videoSmoothingTarget=null,this.videoTargetsStale=!0}releaseRetainedVideoFrame(){!this.retainedVideoFrame||this.retainedVideoFrame.texture===this.activeSourceTexture||(this.deleteFramebuffer(this.retainedVideoFrame),this.retainedVideoFrame=null)}getSamplingPrograms(){if(this.samplingPrograms)return this.samplingPrograms;const e=this.gl,i=this.createProgram(d,L),t=this.createProgram(d,D);return this.samplingPrograms={downsample:i,smoothing:t,downsampleUniforms:{texture:e.getUniformLocation(i,"u_texture"),texelSize:e.getUniformLocation(i,"u_texelSize")},smoothingUniforms:{texture:e.getUniformLocation(t,"u_texture"),history:e.getUniformLocation(t,"u_history"),response:e.getUniformLocation(t,"u_response"),minStep:e.getUniformLocation(t,"u_minStep")}},this.samplingPrograms}drawDownsample(e,i){const t=this.gl,r=this.getSamplingPrograms();t.useProgram(r.downsample),this.setupAttributes(),t.bindFramebuffer(t.FRAMEBUFFER,i.framebuffer),t.viewport(0,0,i.width,i.height),t.activeTexture(t.TEXTURE0),t.bindTexture(t.TEXTURE_2D,e),t.uniform1i(r.downsampleUniforms.texture,0),t.uniform2f(r.downsampleUniforms.texelSize,1/i.width,1/i.height),t.drawArrays(t.TRIANGLES,0,6)}drawSmoothing(e,i){const t=this.gl,r=this.getSamplingPrograms(),s=this.videoHistory[this.videoHistoryIndex];this.videoHistoryIndex=1-this.videoHistoryIndex;const a=this.videoHistory[this.videoHistoryIndex];return!s||!a?e:(t.useProgram(r.smoothing),this.setupAttributes(),t.bindFramebuffer(t.FRAMEBUFFER,a.framebuffer),t.viewport(0,0,a.width,a.height),t.activeTexture(t.TEXTURE1),t.bindTexture(t.TEXTURE_2D,s.texture),t.uniform1i(r.smoothingUniforms.history,1),t.activeTexture(t.TEXTURE0),t.bindTexture(t.TEXTURE_2D,e),t.uniform1i(r.smoothingUniforms.texture,0),t.uniform1f(r.smoothingUniforms.response,i),t.uniform1f(r.smoothingUniforms.minStep,this.videoHistoryStep),t.drawArrays(t.TRIANGLES,0,6),a.texture)}processNewImage(e=this.sourceTexture,i=!1){if(e===this.sourceTexture&&!i&&this.unloadVideo(),this.activeSourceTexture=e,this.releaseRetainedVideoFrame(),!this.hasImage){this.blurSourceInto(this.nextAlbumFBO),this.blurSourceInto(this.currentAlbumFBO),this.hasImage=!0,this.isTransitioning=!1;return}const t=this.currentAlbumFBO;this.currentAlbumFBO=this.nextAlbumFBO,this.nextAlbumFBO=t,this.blurSourceInto(this.nextAlbumFBO),this.isTransitioning=!0,this.transitionStartTime=performance.now()}reblurCurrentImage(){this.blurSourceInto(this.nextAlbumFBO)}blurSourceInto(e){const i=this.gl;i.useProgram(this.tintProgram),this.setupAttributes(),i.bindFramebuffer(i.FRAMEBUFFER,this.blurFBO1.framebuffer),i.viewport(0,0,128,128),i.activeTexture(i.TEXTURE0),i.bindTexture(i.TEXTURE_2D,this.activeSourceTexture),i.uniform1i(this.uniforms.tint.texture,0),i.uniform3fv(this.uniforms.tint.tintColor,this._tintColor),i.uniform1f(this.uniforms.tint.tintIntensity,this._tintIntensity),i.drawArrays(i.TRIANGLES,0,6),i.useProgram(this.blurProgram),this.setupAttributes(),i.uniform2f(this.uniforms.blur.resolution,128,128),i.uniform1i(this.uniforms.blur.texture,0);let t=this.blurFBO1,r=this.blurFBO2;for(let s=0;s<this._blurPasses;s++){i.bindFramebuffer(i.FRAMEBUFFER,r.framebuffer),i.viewport(0,0,128,128),i.bindTexture(i.TEXTURE_2D,t.texture),i.uniform1f(this.uniforms.blur.offset,s+.5),i.drawArrays(i.TRIANGLES,0,6);const a=t;t=r,r=a}i.bindFramebuffer(i.FRAMEBUFFER,e.framebuffer),i.viewport(0,0,128,128),i.bindTexture(i.TEXTURE_2D,t.texture),i.uniform1f(this.uniforms.blur.offset,0),i.drawArrays(i.TRIANGLES,0,6)}resize(){const e=Math.max(1,this.canvas.width),i=Math.max(1,this.canvas.height);(this.warpFBO.width!==e||this.warpFBO.height!==i)&&(this.warpFBO&&this.deleteFramebuffer(this.warpFBO),this.warpFBO=this.createFramebuffer(e,i,!0))}start(){this.disposed||this.isPlaying||(this.isPlaying=!0,this.lastFrameTime=performance.now(),this.video&&(this.video.removeEventListener("pause",this.resumeVideoCallbacks),this.requestVideoFrame(),this.videoFramePending&&(this.videoFramePending=!1,this.processVideoFrame(this.lastFrameTime,this.video.currentTime))),this.animationId=requestAnimationFrame(this.renderLoop))}stop(){this.isPlaying=!1,this.animationId!==null&&(cancelAnimationFrame(this.animationId),this.animationId=null)}renderFrame(e){const i=performance.now();if(e!==void 0)this.render(e,i);else{const t=(i-this.lastFrameTime)/1e3;this.lastFrameTime=i,this._animationSpeed+=(this._targetAnimationSpeed-this._animationSpeed)*.05,this.accumulatedTime+=t*this._animationSpeed,this.render(this.accumulatedTime,i)}}dispose(){if(this.disposed)return;this.disposed=!0,this.stop(),this.unloadVideo();const e=this.gl;this.retainedVideoFrame&&this.deleteFramebuffer(this.retainedVideoFrame);for(const i of this.sampleTargets)this.deleteFramebuffer(i);this.samplingPrograms&&(e.deleteProgram(this.samplingPrograms.downsample),e.deleteProgram(this.samplingPrograms.smoothing)),this.gl2?.deleteBuffer(this.samplePixelBuffer),e.deleteProgram(this.blurProgram),e.deleteProgram(this.blendProgram),e.deleteProgram(this.tintProgram),e.deleteProgram(this.warpProgram),e.deleteProgram(this.outputProgram),e.deleteBuffer(this.positionBuffer),e.deleteBuffer(this.texCoordBuffer),e.deleteTexture(this.sourceTexture),this.deleteFramebuffer(this.blurFBO1),this.deleteFramebuffer(this.blurFBO2),this.deleteFramebuffer(this.currentAlbumFBO),this.deleteFramebuffer(this.nextAlbumFBO),this.deleteFramebuffer(this.warpFBO)}renderLoop=e=>{if(!this.isPlaying)return;const i=(e-this.lastFrameTime)/1e3;this.lastFrameTime=e,this._animationSpeed+=(this._targetAnimationSpeed-this._animationSpeed)*.05,this.accumulatedTime+=i*this._animationSpeed,this.render(this.accumulatedTime,e),this.animationId=requestAnimationFrame(this.renderLoop)};render(e,i=performance.now()){if(this.disposed||!this.hasImage)return;this.advanceVideoSmoothing(i);const t=this.gl,r=Math.max(1,this.canvas.width),s=Math.max(1,this.canvas.height);(this.warpFBO.width!==r||this.warpFBO.height!==s)&&(this.deleteFramebuffer(this.warpFBO),this.warpFBO=this.createFramebuffer(r,s,!0));let a=1;if(this.isTransitioning){const o=Math.max(0,i-this.transitionStartTime);a=this._transitionDuration>0?Math.min(1,o/this._transitionDuration):1,a>=1&&(this.isTransitioning=!1)}let n;if(this.isTransitioning&&a<1){t.useProgram(this.blendProgram),this.setupAttributes(),t.bindFramebuffer(t.FRAMEBUFFER,this.blurFBO1.framebuffer),t.viewport(0,0,128,128),t.activeTexture(t.TEXTURE0),t.bindTexture(t.TEXTURE_2D,this.currentAlbumFBO.texture),t.uniform1i(this.uniforms.blend.texture1,0),t.activeTexture(t.TEXTURE1),t.bindTexture(t.TEXTURE_2D,this.nextAlbumFBO.texture),t.uniform1i(this.uniforms.blend.texture2,1);const o=.5-.5*Math.cos(a*Math.PI);t.uniform1f(this.uniforms.blend.blend,o),t.drawArrays(t.TRIANGLES,0,6),n=this.blurFBO1.texture}else n=this.nextAlbumFBO.texture;t.useProgram(this.warpProgram),this.setupAttributes(),t.bindFramebuffer(t.FRAMEBUFFER,this.warpFBO.framebuffer),t.viewport(0,0,r,s),t.activeTexture(t.TEXTURE0),t.bindTexture(t.TEXTURE_2D,n),t.uniform1i(this.uniforms.warp.texture,0),t.uniform1f(this.uniforms.warp.time,e),t.uniform1f(this.uniforms.warp.intensity,this._warpIntensity),t.drawArrays(t.TRIANGLES,0,6),t.useProgram(this.outputProgram),this.setupAttributes(),t.bindFramebuffer(t.FRAMEBUFFER,null),t.viewport(0,0,r,s),t.bindTexture(t.TEXTURE_2D,this.warpFBO.texture),t.uniform1i(this.uniforms.output.texture,0),t.uniform1f(this.uniforms.output.saturation,this._saturation),t.uniform1f(this.uniforms.output.dithering,this._dithering),t.uniform1f(this.uniforms.output.time,e),t.uniform1f(this.uniforms.output.scale,this._scale),t.uniform2f(this.uniforms.output.resolution,r,s),t.drawArrays(t.TRIANGLES,0,6)}setupAttributes(){const e=this.gl;e.bindBuffer(e.ARRAY_BUFFER,this.positionBuffer),e.enableVertexAttribArray(this.attribs.position),e.vertexAttribPointer(this.attribs.position,2,e.FLOAT,!1,0,0),e.bindBuffer(e.ARRAY_BUFFER,this.texCoordBuffer),e.enableVertexAttribArray(this.attribs.texCoord),e.vertexAttribPointer(this.attribs.texCoord,2,e.FLOAT,!1,0,0)}createShader(e,i){const t=this.gl,r=t.createShader(e);if(!r)throw new Error("Failed to create shader");if(t.shaderSource(r,this.gl2&&e===t.FRAGMENT_SHADER?`precision highp sampler2D;
+${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t.getShaderInfoLog(r);throw t.deleteShader(r),new Error(`Shader compile error: ${s}`)}return r}createProgram(e,i){const t=this.gl,r=this.createShader(t.VERTEX_SHADER,e),s=this.createShader(t.FRAGMENT_SHADER,i),a=t.createProgram();if(!a)throw new Error("Failed to create program");if(t.attachShader(a,r),t.attachShader(a,s),t.linkProgram(a),!t.getProgramParameter(a,t.LINK_STATUS)){const n=t.getProgramInfoLog(a);throw t.deleteProgram(a),new Error(`Program link error: ${n}`)}return t.deleteShader(r),t.deleteShader(s),a}createBuffer(e){const i=this.gl,t=i.createBuffer();if(!t)throw new Error("Failed to create buffer");return i.bindBuffer(i.ARRAY_BUFFER,t),i.bufferData(i.ARRAY_BUFFER,e,i.STATIC_DRAW),t}createTexture(){const e=this.gl,i=e.createTexture();if(!i)throw new Error("Failed to create texture");return e.bindTexture(e.TEXTURE_2D,i),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_S,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_WRAP_T,e.CLAMP_TO_EDGE),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MIN_FILTER,e.LINEAR),e.texParameteri(e.TEXTURE_2D,e.TEXTURE_MAG_FILTER,e.LINEAR),i}createFramebuffer(e,i,t=!1){if(this.gl2)return this.createSizedFramebuffer(e,i,t&&this.halfFloatRenderTargets?this.gl2.RGBA16F:this.gl2.RGBA8);const r=this.gl,s=this.createTexture(),n=t&&this.halfFloatExt&&this.halfFloatLinearExt?this.halfFloatExt.HALF_FLOAT_OES:r.UNSIGNED_BYTE;r.texImage2D(r.TEXTURE_2D,0,r.RGBA,e,i,0,r.RGBA,n,null);const o=r.createFramebuffer();if(!o)throw new Error("Failed to create framebuffer");return r.bindFramebuffer(r.FRAMEBUFFER,o),r.framebufferTexture2D(r.FRAMEBUFFER,r.COLOR_ATTACHMENT0,r.TEXTURE_2D,s,0),{framebuffer:o,texture:s,width:e,height:i}}createSizedFramebuffer(e,i,t){const r=this.gl2,s=this.createTexture(),a=t===r.RGBA32F?r.FLOAT:t===r.RGBA16F?r.HALF_FLOAT:r.UNSIGNED_BYTE;t===r.RGBA32F&&!this.floatLinearFiltering&&(r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MIN_FILTER,r.NEAREST),r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MAG_FILTER,r.NEAREST)),r.texImage2D(r.TEXTURE_2D,0,t,e,i,0,r.RGBA,a,null);const n=r.createFramebuffer();if(!n)throw new Error("Failed to create framebuffer");return r.bindFramebuffer(r.FRAMEBUFFER,n),r.framebufferTexture2D(r.FRAMEBUFFER,r.COLOR_ATTACHMENT0,r.TEXTURE_2D,s,0),t!==r.RGBA8&&r.checkFramebufferStatus(r.FRAMEBUFFER)!==r.FRAMEBUFFER_COMPLETE&&(t===r.RGBA32F?this.float32RenderTargets=!1:this.halfFloatRenderTargets=!1,r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MIN_FILTER,r.LINEAR),r.texParameteri(r.TEXTURE_2D,r.TEXTURE_MAG_FILTER,r.LINEAR),r.texImage2D(r.TEXTURE_2D,0,r.RGBA8,e,i,0,r.RGBA,r.UNSIGNED_BYTE,null)),{framebuffer:n,texture:s,width:e,height:i}}applyFloatDrawingBuffer(){const e=this.gl2;!e?.drawingBufferStorage||!this.halfFloatRenderTargets||(e.drawingBufferStorage(e.RGBA16F,Math.max(1,this.canvas.width),Math.max(1,this.canvas.height)),this._highPrecisionOutput=e.drawingBufferFormat===e.RGBA16F)}deleteFramebuffer(e){this.gl.deleteFramebuffer(e.framebuffer),this.gl.deleteTexture(e.texture)}}var C=T;return R(O);})();
+	return __lmK.Kawarp;
+})();
     const bg = document.createElement('div');
     bg.id = 'lc-dynamic-bg';
     Object.assign(bg.style, {
@@ -8885,17 +9933,63 @@
         pointerEvents: 'none'
     });
     document.body.appendChild(bg);
+    const fluid = document.createElement('canvas');
+    bg.appendChild(fluid);
+    let renderer, coverUrl, frame, settleUntil;
+    let pendingCover = Promise.resolve();
+    const settle = () => {
+        if (!renderer) return;
+        settleUntil = performance.now() + renderer.transitionDuration + 150;
+        cancelAnimationFrame(frame);
+        const draw = () => {
+            renderer.renderFrame();
+            if (performance.now() < settleUntil) frame = requestAnimationFrame(draw);
+        };
+        frame = requestAnimationFrame(draw);
+    };
+    const sizeFluid = () => {
+        fluid.width = Math.max(1, Math.round(innerWidth / 2));
+        fluid.height = Math.max(1, Math.round(innerHeight / 2));
+        renderer?.resize();
+        settle();
+    };
+    const showCover = url => {
+        if (url === coverUrl) return;
+        coverUrl = url;
+        bg.style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+        pendingCover = pendingCover.then(async () => {
+            if (coverUrl !== url) return;
+            try {
+                if (!renderer) {
+                    sizeFluid();
+                    renderer = new ArtworkRenderer(fluid, { warpIntensity:1, blurPasses:8, animationSpeed:.1,
+                        saturation:1.5, dithering:.008, tintIntensity:0, scale:1, transitionDuration:500 });
+                    window.addEventListener('resize', sizeFluid);
+                }
+                await renderer.loadImage(url);
+                if (coverUrl !== url) return;
+                bg.classList.add('lc-fluid-ready');
+                settle();
+            } catch {
+                if (coverUrl === url) bg.classList.remove('lc-fluid-ready');
+            }
+        });
+    };
 
     const updateBackground = () => {
+        const panelCover = document.querySelector('#sc-lyrics .sc-ly-npv-art');
         const artEl = document.querySelector('.playControls__soundBadge .playbackSoundBadge__avatar span.sc-artwork');
+        if (panelCover?.complete && panelCover.naturalWidth && (!artEl || getComputedStyle(artEl).backgroundImage === 'none')) showCover(panelCover.currentSrc);
         if (artEl) {
             let bgImg = window.getComputedStyle(artEl).backgroundImage;
             if (bgImg && bgImg !== 'none') {
                 // badge art is only 50x50, swap to a bigger size so the blur isn't muddy
                 bgImg = bgImg.replace('-t50x50', '-t500x500');
-                if (bg.style.backgroundImage !== bgImg) bg.style.backgroundImage = bgImg;
                 const art = bgImg.match(/url\(["']?(.+?)["']?\)/);
-                if (art) updateAccent(art[1].replace('-t500x500', '-t120x120'));
+                if (art) {
+                    showCover(art[1]);
+                    updateAccent(art[1].replace('-t500x500', '-t120x120'));
+                }
             }
         }
     };
@@ -9394,6 +10488,49 @@
         const parts = location.pathname.split('/').filter(Boolean);
         if (!list || parts.length !== 3 || parts[1] !== 'sets') return;
         const path = currentPath();
+        const play = document.querySelector('.fullHero .soundTitle__playButton');
+        const playlistActions = () => document.querySelector('.listenEngagement__footer .soundActions,.listenEngagement__footer .sc-button-group,.listenEngagement__footer');
+        if (play && !play.querySelector('.lc-set-tools') && !document.documentElement.classList.contains('sc-phone')) {
+            const tools = document.createElement('div');
+            tools.className = 'lc-set-tools';
+            const art = list.querySelector('.trackItem__image img,.trackItem__image .sc-artwork') || document.querySelector('.fullHero__artwork img,.fullHero__artwork .sc-artwork');
+            const imageUrl = art && (art.currentSrc || getComputedStyle(art).backgroundImage.match(/url\(["']?(.*?)["']?\)/)?.[1]);
+            if (imageUrl) {
+                const cover = new Image();
+                cover.alt = ''; cover.className = 'lc-cover'; cover.src = imageUrl;
+                tools.append(cover);
+            }
+            for (const [label, selector, drawing] of [
+                ['Shuffle', '.shuffleControl', '<path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-3 5-5m2-3c2-3 3-4 5-4h3m-4-4 4 4-4 4"/>'],
+                ['Download', '.sc-button-download', '<circle cx="12" cy="12" r="10"/><path d="M12 6v12m-5-5 5 5 5-5"/>'],
+                ['Share playlist', '.sc-button-share', '<circle cx="15" cy="8" r="4"/><path d="M7 21c0-8 5-6 5-10m6 0c0 4 5 4 5 10H7M4 3v7M1 6h7"/>']
+            ]) {
+                const button = document.createElement('button');
+                button.type = 'button'; button.title = label; button.setAttribute('aria-label', label);
+                button.innerHTML = strokeIcon(drawing);
+                const target = () => label === 'Shuffle' ? document.querySelector(selector) : playlistActions()?.querySelector(selector);
+                button.dataset.nativeTarget = selector; button.onclick = () => target()?.click();
+                tools.append(button);
+            }
+            const more = document.createElement('details');
+            more.innerHTML = '<summary aria-label="More playlist actions"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="20" cy="12" r="1.6"/></svg></summary><div></div>';
+            more.addEventListener('toggle', () => {
+                if (!more.open) return;
+                const menu = more.querySelector('div'); menu.replaceChildren();
+                for (const native of playlistActions()?.querySelectorAll('button,.sc-button') || []) {
+                    const name = native.title || native.getAttribute('aria-label') || native.textContent.trim();
+                    if (!name) continue;
+                    const entry = document.createElement('button'); entry.type = 'button'; entry.textContent = name;
+                    entry.onclick = () => { more.open = false; native.click(); };
+                    menu.append(entry);
+                }
+            });
+            tools.append(more); play.append(tools);
+        }
+        for (const button of play?.querySelectorAll('[data-native-target]') || []) {
+            const scope = button.dataset.nativeTarget === '.shuffleControl' ? document : playlistActions();
+            button.disabled = !scope?.querySelector(button.dataset.nativeTarget);
+        }
 
         if (!list.querySelector('.sc-tp-head')) list.prepend(makeRowHead());
 
@@ -9403,12 +10540,64 @@
 
         const link = document.querySelector('.fullHero .soundTitle__username a');
         const owner = data.playlist.user;
+        const toolbar = play?.querySelector('.lc-set-tools');
+        if (toolbar && !toolbar.querySelector('.lc-cover')) {
+            const src = data.playlist.artwork_url || data.playlist.tracks?.find(track => track.artwork_url)?.artwork_url;
+            if (src) {
+                const cover = new Image();
+                cover.className = 'lc-cover'; cover.alt = ''; cover.src = src;
+                toolbar.prepend(cover);
+            }
+        }
         if (link && owner && owner.avatar_url && !link.querySelector('.sc-hero-avatar')) {
             const img = document.createElement('img');
             img.className = 'sc-hero-avatar';
             img.alt = '';
             img.src = owner.avatar_url.replace('-large', '-t120x120');
             link.prepend(img);
+        }
+        // Spotify's public-playlist hero uses an explicit public label and a
+        // compact add/follow affordance immediately before the owner avatar.
+        const hero = document.querySelector('.fullHero');
+        if (hero) {
+            const heroTitle = hero.querySelector('.soundTitle__title');
+            if (heroTitle) { heroTitle.style.setProperty('font-size', '36px', 'important'); heroTitle.style.setProperty('font-weight', '700', 'important'); heroTitle.style.setProperty('letter-spacing', '-0.02em', 'important'); }
+            const walker = document.createTreeWalker(hero, NodeFilter.SHOW_TEXT);
+            let textNode;
+            while ((textNode = walker.nextNode())) {
+                if (textNode.nodeValue.trim() === 'Playlist') textNode.nodeValue = textNode.nodeValue.replace('Playlist', 'Public Playlist');
+            }
+            if (link && !link.querySelector('.lc-hero-plus')) {
+                const plus = document.createElement('span');
+                plus.className = 'lc-hero-plus';
+                plus.textContent = '+';
+                plus.setAttribute('aria-hidden', 'true');
+                link.prepend(plus);
+            }
+
+            // Replace SoundCloud's native "tracks / duration / updated" trio
+            // with Spotify's compact public-playlist summary.  Keep the owner
+            // link and avatar native so navigation and accessibility remain
+            // intact, while the wording and duration are deterministic.
+            const tracks = Array.isArray(data.playlist.tracks) ? data.playlist.tracks : [];
+            const trackCount = Number(data.playlist.track_count) || tracks.length;
+            const totalMs = tracks.reduce((sum, track) => sum + (Number(track?.duration) || 0), 0);
+            const totalMinutes = Math.max(1, Math.round(totalMs / 60000));
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            const durationLabel = hours ? `${hours} hr ${minutes} min` : `${minutes} min`;
+            let summary = hero.querySelector('.lc-spotify-meta');
+            if (!summary) {
+                summary = document.createElement('span');
+                summary.className = 'lc-spotify-meta';
+                const anchor = hero.querySelector('.soundTitle__username');
+                (anchor?.parentElement || hero.querySelector('.fullHero__foreground'))?.append(summary);
+            }
+            summary.textContent = `${trackCount} songs, about ${durationLabel}`;
+            hero.querySelectorAll('.fullHero__tracksSummary,.fullHero__info').forEach((el) => {
+                el.setAttribute('aria-hidden', 'true');
+                el.style.setProperty('display', 'none', 'important');
+            });
         }
 
         // your own playlists: rows can be dragged into a new order (setupTrackReorder)
@@ -9536,7 +10725,7 @@
        Looks the playing track up on lrclib.net, shows synced lines in the right-hand panel, highlights
        the current one and lets you click a line to jump there. Falls back to plain text when a song has
        no timestamps. */
-    const lyrics = { key: null, lines: null, synced: false, active: -1, lastWheel: 0 };
+    const lyrics = { key: null, lines: null, synced: false, active: -1, lastWheel: 0, frameState: null };
     const lyricsCache = new Map(); // key -> { synced, lines } | null
 
     const nowPlaying = () => {
@@ -9688,6 +10877,34 @@
             panel.querySelector('.sc-ly-fs-btn').addEventListener('click', () => openLyricsFull());
             document.body.appendChild(panel);
         }
+        if (!PHONE && !document.getElementById('lc-pane-grip')) {
+            document.body.dataset.lcSplit = '';
+            const root = document.documentElement;
+            const grip = document.createElement('div');
+            grip.id = 'lc-pane-grip';
+            grip.tabIndex = 0;
+            grip.setAttribute('role', 'separator');
+            grip.setAttribute('aria-controls', panel.id);
+            grip.setAttribute('aria-label', 'Resize Now Playing');
+            grip.setAttribute('aria-orientation', 'vertical');
+            const width = () => Math.round(panel.getBoundingClientRect().width);
+            const setWidth = n => root.style.setProperty('--lc-requested-pane', Math.max(240, Math.min(640,n)) + 'px');
+            try { const saved = Number(localStorage.getItem('lc-pane-width')); if (saved > 0) setWidth(saved); } catch {}
+            const save = () => { try { localStorage.setItem('lc-pane-width', String(width())); } catch {} };
+            let origin, initial;
+            grip.onpointerdown = e => {
+                if (e.button !== 0) return;
+                origin = e.clientX; initial = width(); grip.setPointerCapture(e.pointerId); e.preventDefault();
+            };
+            grip.onpointermove = e => { if (grip.hasPointerCapture(e.pointerId)) setWidth(initial + origin - e.clientX); };
+            grip.onlostpointercapture = save;
+            grip.onkeydown = e => {
+                if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+                e.preventDefault(); setWidth(width() + (e.key === 'ArrowLeft' ? 16 : -16)); save();
+            };
+            new ResizeObserver(() => grip.setAttribute('aria-valuenow', String(width()))).observe(panel);
+            document.body.append(grip);
+        }
         return panel;
     };
 
@@ -9702,12 +10919,12 @@
         panel.querySelector('.sc-ly-npv-artist').textContent = np ? np.artist : '';
     };
 
-    // Every place lyrics are drawn: the side panel, plus the fullscreen view while it is open
+    // Only the visible view needs timing and animation updates.
     const lyricsTargets = () => {
-        const targets = [{ box: lyricsPanel().querySelector('.sc-ly-body'), plainOn: lyricsPanel() }];
         const full = document.querySelector('#sc-ly-full.sc-open .sc-lyf-lyrics');
-        if (full) targets.push({ box: full, plainOn: full });
-        return targets;
+        if (full) return [{ box:full, plainOn:full }];
+        const panel = lyricsPanel();
+        return [{ box:panel.querySelector('.sc-ly-body'), plainOn:panel }];
     };
 
     /* ---------- Bridged Spices (optional, word-by-word timing) ----------
@@ -9948,8 +11165,14 @@
         return lines;
     };
 
+    let visibleLyricScroll = null;
+    let lyricFitVersion = 1;
+    const invalidateLyricFit = () => { lyricFitVersion++; };
+    window.addEventListener('resize', invalidateLyricFit);
+    document.fonts?.addEventListener('loadingdone', invalidateLyricFit);
     const fillLyrics = (target, content) => {
         const { box, plainOn } = target;
+        visibleLyricScroll = null;
         if (typeof content === 'string') {
             plainOn.classList.remove('sc-ly-plain');
             box.innerHTML = '<div class="sc-ly-empty"></div>';
@@ -9959,6 +11182,8 @@
         plainOn.classList.toggle('sc-ly-plain', !content.synced);
         box.innerHTML = '<div class="sc-ly-scroll"></div>';
         const scroll = box.firstChild;
+        visibleLyricScroll = scroll;
+        scroll._lines = [];
         scroll.addEventListener('wheel', () => { lyrics.lastWheel = Date.now(); }, { passive: true });
         content.lines.forEach((line) => {
             const el = document.createElement('div');
@@ -10003,6 +11228,7 @@
             }
             if (content.synced) el.addEventListener('click', () => { lyrics.lastWheel = 0; seekTo(Math.max(0, (typeof line.seek === 'number' ? line.seek : line.t) + lyricsOffset()) + 0.05); });
             scroll.appendChild(el);
+            scroll._lines.push(el);
         });
         const note = document.createElement('div');
         note.className = 'sc-ly-note';
@@ -10243,6 +11469,7 @@
     // Settings live in one panel (#sc-settings) opened from the top bar or from the fullscreen view.
     // Values are saved straight away; they are applied to the fullscreen view whenever it exists.
     const applyLyfSettings = () => {
+        invalidateLyricFit();
         const full = document.getElementById('sc-ly-full');
         const panel = document.getElementById('sc-settings');
         LYF_OPTIONS.forEach((o) => {
@@ -11168,8 +12395,11 @@
 
     const closeLyricsFull = () => {
         const full = document.getElementById('sc-ly-full');
-        if (full) full.classList.remove('sc-open');
+        if (!full?.classList.contains('sc-open')) return;
+        full.classList.remove('sc-open');
         document.body.classList.remove('sc-lyf-open');
+        fillLyrics(lyricsTargets()[0], lyricsShown);
+        lyrics.active = -1;
         toggleSettings(false);
     };
 
@@ -11213,13 +12443,13 @@
         syncVolume();
     };
 
-    const updateLyricsFullMeta = () => {
+    const updateLyricsFullMeta = (playingNp) => {
         const full = document.querySelector('#sc-ly-full.sc-open');
         if (!full) return;
         full.classList.toggle('sc-playing', !!document.querySelector('.playControls__play.playing'));
         const noLyrics = lyfSettings.centerNoLyrics && lyfSettings.art && noLyricsFound() ? 'on' : 'off';
         if (full.dataset.nolyrics !== noLyrics) full.dataset.nolyrics = noLyrics;
-        const np = nowPlaying();
+        const np = playingNp || nowPlaying();
         const key = np ? `${np.artist}|${np.title}` : '';
         if (full.dataset.track === key) return;
         full.dataset.track = key;
@@ -11235,9 +12465,11 @@
 
     // aria-valuenow only ticks once a second, so estimate the time in between
     let lyricsClock = { value: -1, at: 0 };
-    const estimatePosition = (np) => {
+    const estimatePosition = (np, playingOverride) => {
         if (np.position !== lyricsClock.value) lyricsClock = { value: np.position, at: performance.now() };
-        const playing = !!document.querySelector('.playControls__play.playing');
+        const playing = playingOverride === undefined
+            ? !!document.querySelector('.playControls__play.playing')
+            : playingOverride;
         return np.position + (playing ? Math.min((performance.now() - lyricsClock.at) / 1000, 1) : 0);
     };
 
@@ -11372,9 +12604,11 @@
 
     const updateLyrics = () => {
         lyricsPanel();
-        updateLyricsFullMeta();
         const np = nowPlaying();
-        updateLyricsPanelMeta(np);
+        const playing = !!document.querySelector('.playControls__play.playing');
+        lyrics.frameState = np ? { np, playing } : null;
+        if (document.querySelector('#sc-ly-full.sc-open')) updateLyricsFullMeta(np);
+        else updateLyricsPanelMeta(np);
         if (!np || !np.title) {
             if (lyrics.key !== '') { lyrics.key = ''; lyrics.lines = null; showLyrics('Play something to see its lyrics'); }
             return;
@@ -11427,15 +12661,20 @@
         }
         if (!lyrics.lines || !lyrics.synced) return;
 
-        const time = estimatePosition(np) + 0.2 - lyricsOffset();
+        const time = estimatePosition(np, playing) + 0.2 - lyricsOffset();
         // all lines being sung right now (more than one when they overlap), plus the latest one started
         const activeNow = [];
-        let latest = -1;
-        for (let i = 0; i < lyrics.lines.length; i++) {
-            const line = lyrics.lines[i];
-            if (line.t > time) continue;
-            latest = i;
-            if (time < line.end) activeNow.push(i);
+        let low = 0, high = lyrics.lines.length;
+        while (low < high) {
+            const mid = (low + high) >> 1;
+            if (lyrics.lines[mid].t <= time) low = mid + 1;
+            else high = mid;
+        }
+        const latest = low - 1;
+        let first = latest;
+        while (first > 0 && lyrics.lines[first - 1].end > time) first--;
+        for (let i = Math.max(0, first); i <= latest; i++) {
+            if (time < lyrics.lines[i].end) activeNow.push(i);
         }
         lyrics.activeNow = activeNow; // read by animateLyricWords()
         const signature = activeNow.join(',') + '|' + latest;
@@ -11444,22 +12683,33 @@
         // follow playback unless the user scrolled the lyrics themselves a moment ago
         const follow = Date.now() - lyrics.lastWheel > 3000;
 
-        lyricsTargets().forEach(({ box }) => {
-            const scroll = box.querySelector('.sc-ly-scroll');
-            if (!scroll) return;
-            const els = scroll.querySelectorAll('.sc-ly-line');
+        {
+            const scroll = visibleLyricScroll;
+            if (!scroll || !linesChanged) return;
+            const els = scroll._lines;
             if (linesChanged) {
-                const focus = activeNow.length ? activeNow : [Math.max(0, latest)];
+                const activeSet = new Set(activeNow);
+                const nearest = activeNow.length ? activeNow[0] : Math.max(0, latest);
                 els.forEach((el, i) => {
                     const line = lyrics.lines[i];
-                    el.classList.toggle('sc-active', activeNow.includes(i));
+                    el.classList.toggle('sc-active', activeSet.has(i));
                     el.classList.toggle('sc-past', !!line && time >= line.end);
-                    el.style.setProperty('--d', String(Math.min(...focus.map(a => Math.abs(a - i)))));
+                    el.style.setProperty('--d', String(Math.abs(nearest - i)));
                 });
                 const target = els[activeNow.length ? activeNow[0] : Math.max(0, latest)];
-                if (follow && target) scroll.scrollTo({ top: target.offsetTop - scroll.clientHeight * 0.38, behavior: 'smooth' });
+                if (follow && target) {
+                    // In the right-hand Spotify-style card the lyric stream starts
+                    // directly below the card header; keep the playing line near
+                    // the top instead of centering it in the frame.
+                    const isSideCard = !!scroll.closest('#sc-lyrics');
+                    const top = isSideCard
+                        ? Math.max(0, target.offsetTop - 76)
+                        : target.offsetTop - scroll.clientHeight * 0.38;
+                    if (isSideCard) scroll.scrollTop = top;
+                    else scroll.scrollTo({ top, behavior: 'smooth' });
+                }
             }
-        });
+        }
     };
 
     /* ---------- Desktop lyrics ----------
@@ -11537,18 +12787,15 @@
     // Letters as boxes move smoothly but lose the font's kerning, so their kerned places are measured as
     // plain inline text and each box gets a margin (in em, right at any size) that puts it back there.
     // Done when the lyrics are visible and again whenever the font or weight changes.
-    const fitLyricLetters = (scroll) => {
-        const first = scroll.querySelector('.sc-w');
-        if (!first || !first.getBoundingClientRect().width) return;
-        const cs = getComputedStyle(first);
-        const key = `${cs.fontFamily}|${cs.fontWeight}|${document.fonts ? document.fonts.status : ''}`;
-        if (scroll._fitKey === key) return;
-        scroll._fitKey = key;
-        scroll.classList.remove('sc-fitted');
-        const words = [...scroll.querySelectorAll('.sc-w')];
+    const fitLyricLetters = (line) => {
+        if (line._fitVersion === lyricFitVersion || !line._words?.length) return;
+        if (!line.offsetWidth) return;
+        line._fitVersion = lyricFitVersion;
+        line.classList.remove('sc-fitted');
+        const words = line._words.map(entry => entry.span);
         const inline = words.map(w => [...w.children].map(l => l.getBoundingClientRect().width));
         const sizes = words.map(w => parseFloat(getComputedStyle(w).fontSize) || 1);
-        scroll.classList.add('sc-fitted');
+        line.classList.add('sc-fitted');
         const boxed = words.map(w => [...w.children].map(l => l.getBoundingClientRect().width));
         words.forEach((w, i) => [...w.children].forEach((l, k) => {
             const gap = (inline[i][k] - boxed[i][k]) / sizes[i];
@@ -11577,26 +12824,27 @@
             if (k >= 1) lyricSettle.since.delete(i);
         });
         if (!lyrics.lines || !lyrics.synced || !moving.length) return;
-        const np = nowPlaying();
-        if (!np) return;
+        const frameState = lyrics.frameState;
+        if (!frameState) return;
+        const np = frameState.np;
 
         // The player only reports whole seconds, so keep a clock of our own that runs between reports and
         // is gently pulled toward the reported time (snapping only after a seek).
-        const target = estimatePosition(np) + 0.2 - lyricsOffset();
-        const playing = !!document.querySelector('.playControls__play.playing');
+        const target = estimatePosition(np, frameState.playing) + 0.2 - lyricsOffset();
+        const playing = frameState.playing;
         if (Math.abs(target - lyricSmoothTime) > 0.6) lyricSmoothTime = target;
         else lyricSmoothTime += (playing ? dt : 0) + (target - lyricSmoothTime) * 0.06;
         const time = lyricSmoothTime;
 
-        lyricsTargets().forEach(({ box }) => {
-            const scroll = box.querySelector('.sc-ly-scroll');
+        {
+            const scroll = visibleLyricScroll;
             if (!scroll) return;
-            fitLyricLetters(scroll);
-            const els = scroll.querySelectorAll('.sc-ly-line');
+            const els = scroll._lines;
             moving.forEach(([i, f]) => {
                 const el = els[i];
                 const words = lyrics.lines[i] && lyrics.lines[i].words;
                 if (!el || !el._words || !words) return;
+                fitLyricLetters(el);
                 el._words.forEach((entry, w) => {
                     const word = words[w];
                     if (!word || !entry.letters.length) return;
@@ -11648,7 +12896,7 @@
                     });
                 });
             });
-        });
+        }
     };
 
     /* ---------- Accent colour from the playing song's artwork ---------- */
@@ -13221,11 +14469,18 @@
             el.style.setProperty('display', 'none', 'important');
         });
 
+        // A normal release may have mounted its older topbar milliseconds
+        // before the dev loader finishes. Replace that one stale frame once so
+        // the local markup (cart placement, logo, and premium actions) is what
+        // the preview actually displays.
+        const staleTopbar = document.getElementById('lc-top-bar');
+        if (staleTopbar && !staleTopbar.querySelector('.sc-top-cart')) staleTopbar.remove();
         if (!document.getElementById('lc-top-bar')) {
             const topBar = document.createElement('div');
             topBar.id = 'lc-top-bar';
             topBar.innerHTML = `
                 <div class="sc-top-left">
+                    <a href="/discover" class="sc-top-logo" title="SoundCloud home" aria-label="SoundCloud home"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path d="M6.1 9.7c1.7-1.1 3.5-1.6 5.6-1.6 2.4 0 4.6.7 6.4 2.1M6.1 12.2c1.6-.9 3.5-1.3 5.5-1.3 2.1 0 4 .5 5.7 1.5M6.1 14.7c1.5-.7 3.2-1 5.1-1 1.9 0 3.6.4 5.2 1.1" fill="none" stroke="#111" stroke-width="1.45" stroke-linecap="round"/></svg></a>
                     <button type="button" class="sc-top-more" title="More">•••</button>
                     <div class="sc-top-history"><button type="button" class="sc-top-history-btn" data-nav="back" title="Back">‹</button><button type="button" class="sc-top-history-btn" data-nav="forward" title="Forward">›</button></div>
                     <button type="button" class="sc-top-tool" title="Shop">${strokeIcon('<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.9a2 2 0 0 0 1.9-1.4L21 8H6"/>')}</button>
@@ -13239,6 +14494,8 @@
                 </div>
                 </div>
                 <div class="sc-top-nav-right">
+                    <a class="sc-top-premium" href="/settings" title="Explore Premium">Explore Premium</a>
+                    <a class="sc-top-install" href="/download" title="Install App">Install App</a>
                     <button type="button" class="sc-top-icon" data-act="import" title="Import music from another app">${strokeIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>')}</button>
                     <a class="sc-top-icon" href="/upload" title="Upload a track">${strokeIcon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>')}</a>
                     <button type="button" class="sc-top-icon sc-note-bell" data-act="notes" title="Notifications">${strokeIcon('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>')}<span class="sc-note-badge"></span></button>
@@ -13247,12 +14504,28 @@
                 </div>
             `;
             document.body.appendChild(topBar);
+            // Spotify keeps the store/cart control beside the search field.
+            // Reparent the existing action so it participates in the centered
+            // control group instead of remaining in the hidden left cluster.
+            const shop = topBar.querySelector('.sc-top-left .sc-top-tool[title="Shop"]');
+            const center = topBar.querySelector('.sc-top-center');
+            if (shop && center) {
+                shop.classList.add('sc-top-cart');
+                center.appendChild(shop);
+            }
             const profile = document.createElement('a');
             profile.href = '/signin';
             profile.className = 'sc-top-profile-btn';
             profile.title = 'Profile';
             profile.innerHTML = '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" id="sc-user-profile-img" /><span class="sc-top-profile-name">Sign in</span>';
             topBar.querySelector('.sc-top-nav-right').appendChild(profile);
+            const friends = document.createElement('button');
+            friends.type = 'button';
+            friends.className = 'sc-top-icon sc-top-friends';
+            friends.title = 'Friends';
+            friends.setAttribute('aria-label', 'Friends');
+            friends.innerHTML = strokeIcon('<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2-6 6-6s6 2 6 6"/><path d="M16 11c3 0 5 2 5 5M16 5.5a2.5 2.5 0 0 1 0 5"/>');
+            topBar.querySelector('.sc-top-nav-right').insertBefore(friends, profile);
             topBar.querySelector('[data-nav="back"]').addEventListener('click', () => window.history.back());
             topBar.querySelector('[data-nav="forward"]').addEventListener('click', () => window.history.forward());
             topBar.querySelector('[data-act="import"]').addEventListener('click', openImportDialog);
@@ -13330,11 +14603,50 @@
             };
             // remember whether the library was left open
             // LiquidMusic's reference layout keeps the library panel open; users can still collapse it.
-            let wasExpanded = true;
-            try { wasExpanded = localStorage.getItem('sc-lib-expanded') !== '0'; } catch (e) {}
-            setExpanded(wasExpanded);
+            let wasExpanded = innerWidth >= 1400;
+            try { const saved = localStorage.getItem('sc-lib-expanded'); if (saved !== null) wasExpanded = saved === '1'; } catch {}
+            // In a split/mobile-width viewport Spotify uses the compact rail;
+            // don't leave the library in an expanded state with its text merely
+            // hidden by responsive CSS.
+            const compact = matchMedia('(max-width:1000px)');
+            const syncLibrary = () => setExpanded(wasExpanded && (!compact.matches || PHONE));
+            syncLibrary();
+            compact.addEventListener('change', syncLibrary);
+            if (!PHONE) {
+                document.body.dataset.lcSplit = '';
+                const grip = document.createElement('div');
+                grip.id = 'lc-library-grip'; grip.tabIndex = 0;
+                grip.setAttribute('role','separator'); grip.setAttribute('aria-label','Resize library');
+                grip.setAttribute('aria-controls',leftBar.id); grip.setAttribute('aria-orientation','vertical');
+                const restore = localStorage.getItem('lc-library-width');
+                if (+restore >= 184) document.body.style.setProperty('--lc-library-request', Math.min(500,+restore) + 'px');
+                const adjust = width => {
+                    wasExpanded = width >= 140;
+                    setExpanded(wasExpanded);
+                    if (wasExpanded) document.body.style.setProperty('--lc-library-request', Math.max(184,Math.min(width,500)) + 'px');
+                };
+                const save = () => {
+                    localStorage.setItem('sc-lib-expanded',wasExpanded ? '1' : '0');
+                    if (wasExpanded) localStorage.setItem('lc-library-width',String(leftBar.offsetWidth));
+                };
+                let startX, startWidth;
+                grip.onpointerdown = e => {
+                    if (e.button !== 0) return;
+                    startX=e.clientX; startWidth=leftBar.offsetWidth;
+                    grip.setPointerCapture(e.pointerId); e.preventDefault();
+                };
+                grip.onpointermove = e => { if(grip.hasPointerCapture(e.pointerId)) adjust(startWidth + e.clientX - startX); };
+                grip.onlostpointercapture = save;
+                grip.onkeydown = e => {
+                    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+                    e.preventDefault(); adjust(e.key === 'ArrowRight' ? Math.max(184,leftBar.offsetWidth+16) : (leftBar.offsetWidth<=184 ? 72 : leftBar.offsetWidth-16)); save();
+                };
+                new ResizeObserver(() => grip.setAttribute('aria-valuenow',String(leftBar.offsetWidth))).observe(leftBar);
+                document.body.append(grip);
+            }
             toggleRow.addEventListener('click', () => {
                 const on = !leftBar.classList.contains('expanded');
+                wasExpanded = on;
                 setExpanded(on);
                 try { localStorage.setItem('sc-lib-expanded', on ? '1' : '0'); } catch (e) {}
             });
@@ -13391,6 +14703,11 @@
         updateTrackPage();
         runPendingAutoplay();
         syncVolume();
+        // The playback badge is rebuilt by SoundCloud without a reliable
+        // document-level event. Re-sample it so the artwork backdrop and
+        // accent follow a song change in real time instead of only after a
+        // reload. showCover/updateAccent both deduplicate unchanged artwork.
+        updateBackground();
     }, 400);
 
     setInterval(updateLyrics, 80);
