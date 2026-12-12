@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.48
+// @version      8.49
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9199,6 +9199,86 @@
         }
         /* The Now Playing pane previously added a separate blue/pink glow. */
         html body #sc-lyrics::before { content:none !important; }
+        #lc-dynamic-bg[data-mode="blur"] canvas { opacity:0 !important; }
+        :root[data-lc-glass="liquid"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) {
+            background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.01)),rgba(20,20,24,.20) !important;
+            border-color:rgba(255,255,255,.30) !important;
+            box-shadow:inset 0 1px 1px rgba(255,255,255,.38),0 10px 30px rgba(0,0,0,.15) !important;
+            backdrop-filter:blur(10px) saturate(165%) !important;
+            -webkit-backdrop-filter:blur(10px) saturate(165%) !important;
+        }
+        :root[data-lc-glass="clear"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) {
+            background:transparent !important; border-color:transparent !important; box-shadow:none !important;
+            backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+        }
+        :root[data-lc-theme="light"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) {
+            background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.36)),rgba(245,245,250,.30) !important;
+            color:#1c1c20 !important; border-color:rgba(0,0,0,.10) !important;
+        }
+        :root[data-lc-theme="light"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) :is(h1,h2,h3,p,span,a,button) { color:#1c1c20 !important; }
+        :root[data-lc-theme="light"][data-lc-glass="liquid"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) {
+            background:rgba(255,255,255,.28) !important; border-color:rgba(255,255,255,.50) !important;
+            backdrop-filter:blur(10px) saturate(160%) !important; -webkit-backdrop-filter:blur(10px) saturate(160%) !important;
+        }
+        :root[data-lc-theme="light"][data-lc-glass="clear"] body :is(#lc-left-bar,#app > .l-container.l-content,#sc-lyrics) {
+            background:transparent !important; border-color:transparent !important; box-shadow:none !important;
+            backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+        }
+        :root[data-lc-player="wide"] body div.playControls section.playControls__inner {
+            width:calc(100vw - 32px) !important; max-width:none !important;
+        }
+        :root[data-lc-controls="centre"] body .playControls__elements {
+            grid-template-columns:auto minmax(0,1fr) auto repeat(5,auto) auto auto !important;
+        }
+        :root[data-lc-controls="centre"] body .playbackSoundBadge__avatar { grid-column:1 !important; }
+        :root[data-lc-controls="centre"] body .playbackSoundBadge__titleContextContainer { grid-column:2 !important; }
+        :root[data-lc-controls="centre"] body .playbackSoundBadge__like { grid-column:3 !important; }
+        :root[data-lc-controls="centre"] body .playControls__shuffle { grid-column:4 !important; }
+        :root[data-lc-controls="centre"] body .playControls__prev { grid-column:5 !important; }
+        :root[data-lc-controls="centre"] body .playControls__play { grid-column:6 !important; }
+        :root[data-lc-controls="centre"] body .playControls__next { grid-column:7 !important; }
+        :root[data-lc-controls="centre"] body .playControls__repeat { grid-column:8 !important; }
+        :root[data-lc-controls="centre"] body .playbackSoundBadge__showQueue { grid-column:9 !important; }
+        :root[data-lc-controls="centre"] body .playControls__volume { grid-column:10 !important; }
+        :root[data-lc-controls="centre"] body .playControls__elements::before { grid-column:1 / 4 !important; }
+        #lc-appearance-modal { position:fixed; inset:0; z-index:2147483646; display:none; place-items:center; padding:16px; box-sizing:border-box; background:rgba(0,0,0,.58); }
+        #lc-appearance-modal.open { display:grid; }
+        #lc-appearance-dialog { width:min(664px,100%); padding:22px 24px 24px; box-sizing:border-box; border-radius:12px; background:#1c1c1e; color:#f5f5f7; box-shadow:0 24px 80px rgba(0,0,0,.55); font-family:inherit; }
+        .lc-appearance-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+        .lc-appearance-head strong { font-size:24px; letter-spacing:-.03em; }
+        .lc-appearance-close { width:28px; height:28px; border:0; background:none; color:#a1a1a8; font-size:28px; line-height:1; cursor:pointer; }
+        .lc-appearance-layout { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:24px; align-items:start; }
+        .lc-appearance-preview { position:relative; aspect-ratio:16/10; overflow:hidden; border-radius:14px; background:#161618; box-shadow:inset 0 0 0 1px rgba(255,255,255,.10); isolation:isolate; }
+        .lc-appearance-art { position:absolute; inset:-20%; z-index:-1; background:center/cover no-repeat; filter:blur(24px) saturate(1.4) brightness(.7); }
+        .lc-appearance-preview[data-background="fluid"] .lc-appearance-art,.lc-appearance-preview[data-background="animated"] .lc-appearance-art { filter:blur(16px) saturate(2.2) brightness(.72); transform:scale(1.3) rotate(-8deg); }
+        .lc-appearance-preview[data-background="animated"] .lc-appearance-art { animation:lc-preview-flow 9s ease-in-out infinite alternate; }
+        @keyframes lc-preview-flow { to { transform:scale(1.5) rotate(12deg) translate(4%,-3%); } }
+        .lc-preview-pane { position:absolute; top:6%; bottom:6%; display:flex; flex-direction:column; gap:6%; padding:4%; border-radius:10px; background:rgba(30,30,32,.55); backdrop-filter:blur(12px) saturate(160%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); }
+        .lc-preview-pane.side { left:3%; width:24%; } .lc-preview-pane.main { left:30%; right:3%; }
+        .lc-preview-pane i { display:block; height:6px; width:70%; border-radius:3px; background:rgba(255,255,255,.48); }
+        .lc-preview-pane.main i:first-child { height:10px; width:45%; }
+        .lc-appearance-preview[data-glass="liquid"] .lc-preview-pane { background:rgba(30,30,32,.24); backdrop-filter:blur(4px) saturate(150%); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),inset 0 1px 2px rgba(255,255,255,.4); }
+        .lc-appearance-preview[data-glass="clear"] .lc-preview-pane { background:transparent; backdrop-filter:none; box-shadow:none; }
+        .lc-appearance-preview[data-theme="light"] .lc-preview-pane { background:rgba(255,255,255,.60); }
+        .lc-appearance-preview[data-theme="light"] { background:#f2f2f7; }
+        .lc-appearance-preview[data-theme="light"] .lc-preview-pane i { background:rgba(0,0,0,.45); }
+        .lc-appearance-preview[data-theme="light"][data-glass="clear"] .lc-preview-pane { background:transparent; }
+        .lc-appearance-preview[data-theme="light"][data-glass="liquid"] .lc-preview-pane { background:rgba(255,255,255,.28); }
+        .lc-preview-player { position:absolute; bottom:4%; left:50%; display:flex; align-items:center; gap:8px; width:62%; height:13%; padding:0 3%; border-radius:999px; background:rgba(30,30,32,.55); backdrop-filter:blur(12px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.1); transform:translateX(-50%); box-sizing:content-box; }
+        .lc-appearance-preview[data-player="wide"] .lc-preview-player { width:88%; }
+        .lc-appearance-preview[data-controls="centre"] .lc-preview-controls { order:2; } .lc-appearance-preview[data-controls="centre"] .lc-preview-song { order:1; }
+        .lc-preview-controls { display:flex; gap:5px; } .lc-preview-controls i { width:7px; height:7px; border-radius:50%; background:#aaa; } .lc-preview-controls i:nth-child(2) { width:12px; height:12px; background:#d36a82; }
+        .lc-preview-song { flex:1; min-width:0; display:flex; align-items:center; gap:5px; padding:2px; border-radius:5px; background:rgba(255,255,255,.12); font-size:9px; white-space:nowrap; overflow:hidden; }
+        .lc-preview-cover { width:22px; height:22px; flex:none; border-radius:3px; background:center/cover no-repeat; } .lc-preview-title { overflow:hidden; text-overflow:ellipsis; }
+        .lc-appearance-choices { display:grid; gap:14px; } .lc-appearance-row { display:grid; gap:6px; }
+        .lc-appearance-label { font-size:13px; font-weight:600; color:#a1a1a8; }
+        .lc-appearance-segments { display:flex; gap:2px; padding:2px; border-radius:10px; background:#2b2b30; }
+        .lc-appearance-segments button { flex:1; min-width:0; padding:6px 7px; border:0; border-radius:8px; color:#f5f5f7; background:transparent; font:inherit; font-size:13px; cursor:pointer; white-space:nowrap; }
+        .lc-appearance-segments button[aria-checked="true"] { background:#56565b; font-weight:600; box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+        .lc-appearance-actions { display:flex; justify-content:space-between; align-items:center; margin-top:2px; }
+        .lc-appearance-actions button { padding:6px 14px; border:0; border-radius:999px; color:#f5f5f7; background:#2b2b30; font:inherit; font-size:13px; cursor:pointer; }
+        @media (max-width:760px) { .lc-appearance-layout { grid-template-columns:minmax(0,1fr); } .lc-appearance-preview { max-height:190px; } #lc-appearance-dialog { max-height:calc(100vh - 32px); overflow:auto; } }
+        @media (prefers-reduced-motion:reduce) { .lc-appearance-preview[data-background="animated"] .lc-appearance-art { animation:none; } }
         @media (max-width:900px) {
             #lc-top-bar { padding:0 14px !important; }
             #lc-top-bar .sc-top-search-wrap { width:min(400px,calc(100vw - 250px)) !important; min-width:180px !important; }
@@ -9976,6 +10056,16 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     bg.appendChild(fluid);
     let renderer, coverUrl, frame, settleUntil;
     let pendingCover = Promise.resolve();
+    let backdropMode = 'fluid';
+    const setBackdropMode = (mode) => {
+        backdropMode = mode;
+        bg.dataset.mode = mode;
+        if (mode === 'animated') renderer?.start();
+        else {
+            renderer?.stop();
+            if (mode === 'fluid') settle();
+        }
+    };
     const settle = () => {
         if (!renderer) return;
         settleUntil = performance.now() + renderer.transitionDuration + 150;
@@ -10008,7 +10098,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 await renderer.loadImage(url);
                 if (coverUrl !== url) return;
                 bg.classList.add('lc-fluid-ready');
-                settle();
+                setBackdropMode(backdropMode);
             } catch {
                 if (coverUrl === url) bg.classList.remove('lc-fluid-ready');
             }
@@ -10520,12 +10610,32 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         return playlistCache.get(path);
     };
 
+    const playlistRowObservers = new WeakMap();
+    const watchPlaylistRows = (list) => {
+        const host = list.closest('.listenDetails') || list.parentElement;
+        if (!host || playlistRowObservers.has(host)) return;
+        let scheduled = false;
+        const observer = new MutationObserver(() => {
+            const current = host.querySelector('.listenDetails__trackList');
+            if (scheduled || !current || !Array.from(current.querySelectorAll('.trackItem__additional'))
+                .some((right) => !right.querySelector('.sc-track-album')?.textContent?.trim())) return;
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                if (host.isConnected) updatePlaylistPage();
+            });
+        });
+        observer.observe(host, { childList: true, characterData: true, subtree: true });
+        playlistRowObservers.set(host, observer);
+    };
+
     const updatePlaylistPage = () => {
         if (navFrozen) return;
         if (reorder.on && reorder.path !== currentPath()) setReorderMode(false); // left the playlist mid-reorder
         const list = document.querySelector('.listenDetails__trackList');
         const parts = location.pathname.split('/').filter(Boolean);
         if (!list || parts.length !== 3 || parts[1] !== 'sets') return;
+        watchPlaylistRows(list);
         const path = currentPath();
         const play = document.querySelector('.fullHero .soundTitle__playButton');
         const playlistActions = () => document.querySelector('.listenEngagement__footer .soundActions,.listenEngagement__footer .sc-button-group,.listenEngagement__footer');
@@ -12137,6 +12247,96 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         try { last = localStorage.getItem('sc-lc-settings-page') || 'root'; } catch (e) {}
         show(pages[last] ? last : 'root', 0);
         refreshSummaries();
+    };
+
+    const APPEARANCE_CHOICES = [
+        ['Mode', 'mode', [['default','Default'],['system','System'],['dark','Dark'],['light','Light']]],
+        ['Glass', 'glass', [['frosted','Frosted'],['liquid','Liquid'],['clear','Clear']]],
+        ['Background', 'background', [['blur','Blur'],['fluid','Fluid'],['animated','Animated']]],
+        ['Controls', 'controls', [['left','Left'],['centre','Centre']]],
+        ['Player', 'player', [['pill','Pill'],['wide','Wide']]]
+    ];
+    const appearanceDefaults = { mode:'default', glass:'frosted', background:'fluid', controls:'left', player:'pill' };
+    const appearancePrefs = { ...appearanceDefaults };
+    try {
+        const saved = JSON.parse(localStorage.getItem('sc-lc-appearance') || '{}');
+        for (const [, key, choices] of APPEARANCE_CHOICES) {
+            if (choices.some(([value]) => value === saved[key])) appearancePrefs[key] = saved[key];
+        }
+    } catch (e) {}
+    const systemTheme = matchMedia('(prefers-color-scheme: light)');
+    const applyAppearance = () => {
+        const theme = appearancePrefs.mode === 'system' ? (systemTheme.matches ? 'light' : 'dark')
+            : appearancePrefs.mode === 'light' ? 'light' : 'dark';
+        Object.assign(document.documentElement.dataset, {
+            lcTheme: theme, lcGlass: appearancePrefs.glass,
+            lcControls: appearancePrefs.controls, lcPlayer: appearancePrefs.player
+        });
+        setBackdropMode(appearancePrefs.background);
+        const modal = document.getElementById('lc-appearance-modal');
+        if (modal) {
+            const preview = modal.querySelector('.lc-appearance-preview');
+            Object.assign(preview.dataset, { theme, glass:appearancePrefs.glass,
+                background:appearancePrefs.background, controls:appearancePrefs.controls, player:appearancePrefs.player });
+            modal.querySelectorAll('.lc-appearance-segments button').forEach((button) => {
+                button.setAttribute('aria-checked', String(appearancePrefs[button.dataset.key] === button.dataset.value));
+            });
+        }
+        try { localStorage.setItem('sc-lc-appearance', JSON.stringify(appearancePrefs)); } catch (e) {}
+    };
+    systemTheme.addEventListener('change', () => { if (appearancePrefs.mode === 'system') applyAppearance(); });
+    applyAppearance();
+    const toggleAppearanceMenu = (force) => {
+        let modal = document.getElementById('lc-appearance-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'lc-appearance-modal';
+            modal.innerHTML = `<div id="lc-appearance-dialog" role="dialog" aria-modal="true" aria-label="LiquidCloud appearance">
+                <div class="lc-appearance-head"><strong>LiquidCloud</strong><button type="button" class="lc-appearance-close" aria-label="Close">×</button></div>
+                <div class="lc-appearance-layout">
+                    <div class="lc-appearance-preview" aria-hidden="true"><div class="lc-appearance-art"></div>
+                        <div class="lc-preview-pane side"><i></i><i></i><i></i></div>
+                        <div class="lc-preview-pane main"><i></i><i></i><i></i><i></i></div>
+                        <div class="lc-preview-player"><span class="lc-preview-controls"><i></i><i></i><i></i></span>
+                            <span class="lc-preview-song"><i class="lc-preview-cover"></i><span class="lc-preview-title">LiquidCloud</span></span></div>
+                    </div><div class="lc-appearance-choices"></div>
+                </div></div>`;
+            document.body.appendChild(modal);
+            const choices = modal.querySelector('.lc-appearance-choices');
+            for (const [label, key, options] of APPEARANCE_CHOICES) {
+                const row = document.createElement('div'); row.className = 'lc-appearance-row';
+                const name = document.createElement('span'); name.className = 'lc-appearance-label'; name.textContent = label;
+                const group = document.createElement('div'); group.className = 'lc-appearance-segments';
+                group.setAttribute('role', 'radiogroup'); group.setAttribute('aria-label', label);
+                for (const [value, text] of options) {
+                    const button = document.createElement('button'); button.type = 'button';
+                    button.dataset.key = key; button.dataset.value = value;
+                    button.setAttribute('role', 'radio'); button.textContent = text;
+                    button.addEventListener('click', () => { appearancePrefs[key] = value; applyAppearance(); });
+                    group.appendChild(button);
+                }
+                row.append(name, group); choices.append(row);
+            }
+            const actions = document.createElement('div'); actions.className = 'lc-appearance-actions';
+            const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset';
+            reset.addEventListener('click', () => { Object.assign(appearancePrefs, appearanceDefaults); applyAppearance(); });
+            const more = document.createElement('button'); more.type = 'button'; more.textContent = 'More settings';
+            more.addEventListener('click', () => { toggleAppearanceMenu(false); toggleSettings(true); });
+            actions.append(reset, more); choices.append(actions);
+            modal.querySelector('.lc-appearance-close').addEventListener('click', () => toggleAppearanceMenu(false));
+            modal.addEventListener('mousedown', (event) => { if (event.target === modal) toggleAppearanceMenu(false); });
+            document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && modal.classList.contains('open')) toggleAppearanceMenu(false); });
+        }
+        const open = typeof force === 'boolean' ? force : !modal.classList.contains('open');
+        modal.classList.toggle('open', open);
+        if (open) {
+            toggleSettings(false);
+            applyAppearance();
+            const art = bg.style.backgroundImage;
+            modal.querySelectorAll('.lc-appearance-art,.lc-preview-cover').forEach((el) => { el.style.backgroundImage = art; });
+            modal.querySelector('.lc-preview-title').textContent = document.querySelector('.playbackSoundBadge__title')?.textContent?.trim() || 'LiquidCloud';
+            modal.querySelector('.lc-appearance-close').focus();
+        }
     };
 
     const toggleSettings = (force) => {
@@ -14602,7 +14802,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             topBar.querySelector('[data-nav="back"]').addEventListener('click', () => window.history.back());
             topBar.querySelector('[data-nav="forward"]').addEventListener('click', () => window.history.forward());
             topBar.querySelector('[data-act="import"]').addEventListener('click', openImportDialog);
-            topBar.querySelector('[data-act="settings"]').addEventListener('click', () => toggleSettings());
+            topBar.querySelector('[data-act="settings"]').addEventListener('click', () => toggleAppearanceMenu());
             topBar.querySelector('[data-act="notes"]').addEventListener('click', () => toggleNotes());
             renderNoteBadge();
 
@@ -14647,19 +14847,19 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             }
             topSettings.style.setProperty('display', 'flex', 'important');
             if (!topSettings.dataset.lcBound) {
-                topSettings.addEventListener('click', () => toggleSettings());
+                topSettings.addEventListener('click', () => toggleAppearanceMenu());
                 topSettings.dataset.lcBound = '1';
             }
         }
-        if (!pageWindow.__LIQUIDCLOUD_SETTINGS_CLICK_BOUND__) {
-            document.addEventListener('click', (event) => {
+        if (!pageWindow.__LIQUIDCLOUD_APPEARANCE_CLICK_BOUND__) {
+            window.addEventListener('click', (event) => {
                 const button = event.target?.closest?.('#lc-top-bar [data-act="settings"]');
                 if (!button) return;
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                toggleSettings();
+                toggleAppearanceMenu();
             }, true);
-            pageWindow.__LIQUIDCLOUD_SETTINGS_CLICK_BOUND__ = true;
+            pageWindow.__LIQUIDCLOUD_APPEARANCE_CLICK_BOUND__ = true;
         }
 
         if (!document.getElementById('lc-left-bar')) {
