@@ -5,13 +5,16 @@ A Spotify-style look for [SoundCloud](https://soundcloud.com): a grid player bar
 ## Userscript (any browser)
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. Open **[liquidcloud.user.js](https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js)** and press **Install**.
+2. Open **[LiquidCloud 8.47](https://raw.githubusercontent.com/Cagiest/LiquidCloud/da369114f0ab97ce85b39a97429ce71229d5f5b1/liquidcloud.user.js)** and press **Install**.
 3. Open soundcloud.com.
 
 Updates come through Tampermonkey the usual way: it checks this repository for a newer version (once a day by
 default) and you can see every change in the commit history. To update straight away: Tampermonkey's menu →
 **Utilities** → **Check for userscript updates**. Tampermonkey asks you again whenever a new version needs new
 permissions.
+
+The install link points to the verified build commit because GitHub's branch-based raw URL may serve an older
+cached version shortly after a push. The installed userscript still checks the `main` branch for later updates.
 
 Optional: paste your own Spicy Lyrics key in the script's settings for word-by-word lyrics. Keys stay in your browser.
 
