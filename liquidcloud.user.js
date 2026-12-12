@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.45
+// @version      8.46
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9121,25 +9121,37 @@
 
         /* Keep the volume slider from collapsing when the player pill gets
            narrow; it should remain visible directly beside the speaker icon. */
+        div.playControls section.playControls__inner {
+            width:min(900px,calc(100vw - 24px)) !important;
+            max-width:900px !important;
+        }
         .playControls__volume {
             display:flex !important;
             align-items:center !important;
-            flex:0 0 68px !important;
-            min-width:68px !important;
+            justify-content:flex-start !important;
+            gap:6px !important;
+            width:110px !important;
+            min-width:110px !important;
             overflow:visible !important;
+        }
+        .playControls__volume .volume {
+            flex:0 0 28px !important;
+            width:28px !important;
+            min-width:28px !important;
         }
         .playControls__volume .sc-vol {
             display:flex !important;
             visibility:visible !important;
             opacity:1 !important;
-            width:68px !important;
-            min-width:68px !important;
-            flex:0 0 68px !important;
+            width:70px !important;
+            min-width:70px !important;
+            flex:0 0 70px !important;
         }
         .playControls__volume .sc-vol-track {
             display:block !important;
             width:100% !important;
             height:4px !important;
+            background:rgba(255,255,255,.28) !important;
         }
         html.sc-phone body .playControls__volume { display:flex !important; }
 
@@ -13043,13 +13055,15 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     const setVolume = (level) => withBarGeometry(() => {
         const native = nativeVolume();
         if (!native) return;
+        if (level > 0 && document.querySelector('.playControls .volume.muted')) {
+            document.querySelector('.playControls .volume__button')?.click();
+        }
         const rect = native.getBoundingClientRect();
         const before = native.getAttribute('aria-valuenow');
         setTimeout(() => appLog(`volume: set ${level.toFixed(2)}, control at ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}, was ${before}, now ${native.getAttribute('aria-valuenow')}`), 50);
-        // measured: SoundCloud reads level = (distance from the wrapper's bottom - 9px) / 120px. It measures the
-        // wrapper on screen but the pointer on the page, so the page's scroll is added (without it, any page
-        // scrolled down read as maximum volume)
-        const y = rect.bottom - (9 + 120 * Math.min(1, Math.max(0, level))) + (window.scrollY || 0);
+        // MouseEvent.clientY is viewport-relative. The old hard-coded 120px
+        // range and added scrollY no longer matched the 100px native wrapper.
+        const y = rect.bottom - Math.max(1, rect.height - 2) * Math.min(1, Math.max(0, level)) - 1;
         const x = rect.left + rect.width / 2;
         const fire = (el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: 1 }));
         fire(native, 'mousedown');
@@ -13062,7 +13076,9 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         const native = nativeVolume();
         if (!native) return;
         const muted = !!document.querySelector('.playControls .volume.muted');
-        const level = muted ? 0 : Number(native.getAttribute('aria-valuenow')) || 0;
+        const raw = Number(native.getAttribute('aria-valuenow')) || 0;
+        const max = Number(native.getAttribute('aria-valuemax')) || 1;
+        const level = muted ? 0 : Math.min(1, Math.max(0, raw / max));
         if (level !== syncVolume.last) { appLog(`volume: SoundCloud reports ${level}${muted ? ' (muted)' : ''}`); syncVolume.last = level; }
         const big = document.querySelector('#sc-ly-full.sc-open .sc-lyf-vol');
         if (big && !big.classList.contains('sc-dragging')) {
@@ -13070,12 +13086,13 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             big.querySelector('.sc-lyf-vol-knob').style.bottom = `${level * 100}%`;
         }
         if (!slider || slider.classList.contains('sc-dragging')) return;
+        slider.setAttribute('aria-valuenow', String(Math.round(level * 100)));
         slider.querySelector('.sc-vol-fill').style.width = `${level * 100}%`;
         slider.querySelector('.sc-vol-knob').style.left = `${level * 100}%`;
     };
 
     const setupVolume = () => {
-        const host = document.querySelector('.playControls__volume');
+        const host = document.querySelector('.playControls .playControls__volume');
         if (!host) return;
         let slider = host.querySelector('.sc-vol');
         if (!slider) {
@@ -13085,10 +13102,18 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             slider.innerHTML = '<div class="sc-vol-track"><div class="sc-vol-fill"></div><div class="sc-vol-knob"></div></div>';
             host.appendChild(slider);
         }
+        if (!slider.querySelector('.sc-vol-track')) {
+            slider.innerHTML = '<div class="sc-vol-track"><div class="sc-vol-fill"></div><div class="sc-vol-knob"></div></div>';
+            delete slider.dataset.lcBound;
+        }
+        if (slider.dataset.lcBound === '1') return;
         slider.style.setProperty('display', 'flex', 'important');
         slider.style.setProperty('visibility', 'visible', 'important');
         slider.style.setProperty('opacity', '1', 'important');
-        if (slider.dataset.lcBound === '1') { syncVolume(); return; }
+        slider.setAttribute('role', 'slider');
+        slider.setAttribute('aria-label', 'Volume');
+        slider.setAttribute('aria-valuemin', '0');
+        slider.setAttribute('aria-valuemax', '100');
         slider.dataset.lcBound = '1';
         const levelAt = (e) => {
             const rect = slider.getBoundingClientRect();
@@ -13101,6 +13126,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             setVolume(level);
         };
         slider.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
             slider.classList.add('sc-dragging');
             slider.setPointerCapture(e.pointerId);
             apply(e);
@@ -13109,6 +13135,18 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         const end = () => { slider.classList.remove('sc-dragging'); setTimeout(syncVolume, 300); };
         slider.addEventListener('pointerup', end);
         slider.addEventListener('pointercancel', end);
+        slider.tabIndex = 0;
+        slider.addEventListener('keydown', (e) => {
+            const step = e.shiftKey ? .1 : .05;
+            const current = Number(slider.getAttribute('aria-valuenow') || 0) / 100;
+            const next = e.key === 'Home' ? 0 : e.key === 'End' ? 1
+                : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? current + step
+                : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? current - step : null;
+            if (next === null) return;
+            e.preventDefault();
+            setVolume(Math.min(1, Math.max(0, next)));
+            setTimeout(syncVolume, 50);
+        });
         syncVolume();
     };
 
@@ -14767,6 +14805,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
 
     // The song page depends on state the observer cannot see (the iframe's own document, playback state)
     setInterval(() => {
+        setupVolume();
         updateTrackPage();
         runPendingAutoplay();
         syncVolume();
