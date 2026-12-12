@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.40
+// @version      8.41
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9087,6 +9087,9 @@
         }
         #lc-top-bar .sc-top-nav-right { gap:8px !important; margin-left:auto !important; }
         #lc-top-bar .sc-top-nav-right > :is([data-act="import"],a[href="/upload"],a[href="/you/library"],[data-act="settings"]) { display:none !important; }
+        /* Keep LiquidCloud's settings entry available even though the other
+           SoundCloud utility actions are replaced by Spotify-style controls. */
+        #lc-top-bar .sc-top-nav-right > [data-act="settings"] { display:flex !important; }
         #lc-top-bar .sc-top-premium {
             display:inline-flex !important;
             align-items:center !important;
