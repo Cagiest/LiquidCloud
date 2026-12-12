@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.47
+// @version      8.48
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9184,18 +9184,18 @@
         #lc-top-bar .sc-top-cart { display:flex !important; width:40px !important; height:40px !important; }
         #lc-top-bar .sc-top-friends { display:flex !important; }
 
-        /* One neutral frosted surface for all three panes. The artwork color
-           remains behind the glass, but each pane filters it identically. */
+        /* Let the artwork color pass through a shared frosted material. */
         html body #lc-left-bar,
         html body #app > .l-container.l-content,
         html body #sc-lyrics {
-            background:linear-gradient(180deg,rgba(56,56,61,.87),rgba(36,36,41,.87)) !important;
+            background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.025)),
+                       rgba(20,20,24,.40) !important;
             border:1px solid rgba(255,255,255,.12) !important;
-            box-shadow:inset 0 1px 0 rgba(255,255,255,.14),
-                       inset 0 0 0 1px rgba(255,255,255,.035),
-                       0 10px 30px rgba(0,0,0,.20) !important;
-            backdrop-filter:blur(46px) saturate(90%) !important;
-            -webkit-backdrop-filter:blur(46px) saturate(90%) !important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.17),
+                       inset 0 0 0 1px rgba(255,255,255,.045),
+                       0 10px 30px rgba(0,0,0,.18) !important;
+            backdrop-filter:blur(42px) saturate(155%) !important;
+            -webkit-backdrop-filter:blur(42px) saturate(155%) !important;
         }
         /* The Now Playing pane previously added a separate blue/pink glow. */
         html body #sc-lyrics::before { content:none !important; }
