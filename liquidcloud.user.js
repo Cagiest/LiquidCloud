@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.42
+// @version      8.43
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -14580,6 +14580,16 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 topSettings.addEventListener('click', () => toggleSettings());
                 topSettings.dataset.lcBound = '1';
             }
+        }
+        if (!pageWindow.__LIQUIDCLOUD_SETTINGS_CLICK_BOUND__) {
+            document.addEventListener('click', (event) => {
+                const button = event.target?.closest?.('#lc-top-bar [data-act="settings"]');
+                if (!button) return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                toggleSettings();
+            }, true);
+            pageWindow.__LIQUIDCLOUD_SETTINGS_CLICK_BOUND__ = true;
         }
 
         if (!document.getElementById('lc-left-bar')) {
