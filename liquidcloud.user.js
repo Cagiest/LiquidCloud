@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.43
+// @version      8.44
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9118,6 +9118,30 @@
         #lc-top-bar .sc-note-bell { display:flex !important; }
         #lc-top-bar .sc-top-profile-btn { width:40px !important; height:40px !important; margin:0 !important; padding:4px !important; }
         #lc-top-bar .sc-top-profile-btn img { width:32px !important; height:32px !important; }
+
+        /* Keep the volume slider from collapsing when the player pill gets
+           narrow; it should remain visible directly beside the speaker icon. */
+        .playControls__volume {
+            display:flex !important;
+            align-items:center !important;
+            flex:0 0 68px !important;
+            min-width:68px !important;
+            overflow:visible !important;
+        }
+        .playControls__volume .sc-vol {
+            display:flex !important;
+            visibility:visible !important;
+            opacity:1 !important;
+            width:68px !important;
+            min-width:68px !important;
+            flex:0 0 68px !important;
+        }
+        .playControls__volume .sc-vol-track {
+            display:block !important;
+            width:100% !important;
+            height:4px !important;
+        }
+        html.sc-phone body .playControls__volume { display:flex !important; }
 
         /* Match Spotify's glossy control treatment: translucent charcoal
            capsules with a crisp inner highlight instead of flat dark fills. */
