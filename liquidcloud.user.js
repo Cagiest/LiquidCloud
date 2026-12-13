@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.63
+// @version      8.64
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -88,7 +88,7 @@
     // already connected it to Web Audio. Insert the mixer into that existing
     // connection when the player builds it; creating a second media source
     // for the element throws InvalidStateError and can silence playback.
-    const mixerDefaults = { bass: 0, wet: 0, speed: 1, boosted: false };
+    const mixerDefaults = { bass: 0, wet: 0, speed: 1, boosted: false, preservePitch: true };
     let mixerValues = { ...mixerDefaults };
     try { mixerValues = { ...mixerValues, ...JSON.parse(localStorage.getItem('lc-mixer') || '{}') }; } catch (e) {}
     // Sliders keep their convenient range; typed values can exceed it.
@@ -98,8 +98,20 @@
     mixerValues.wet = limitMixer('wet', Number(mixerValues.wet) || 0);
     mixerValues.speed = limitMixer('speed', Number(mixerValues.speed) || 1);
     mixerValues.boosted = mixerValues.boosted === true;
-    const mixerGraphs = new Set();
+    mixerValues.preservePitch = mixerValues.preservePitch !== false;
+    // Avoid retaining a graph (including its reverb buffer) for every song played.
+    const mixerGraphs = new WeakMap();
+    let mixerGraph = null;
     let mixerMedia = null;
+    const applyMixerMedia = media => {
+        if (!media) return;
+        try {
+            if (media.playbackRate !== mixerValues.speed) media.playbackRate = mixerValues.speed;
+            if ('preservesPitch' in media) media.preservesPitch = mixerValues.preservePitch;
+            else if ('webkitPreservesPitch' in media) media.webkitPreservesPitch = mixerValues.preservePitch;
+            else if ('mozPreservesPitch' in media) media.mozPreservesPitch = mixerValues.preservePitch;
+        } catch (e) { /* Never interrupt SoundCloud playback for a mixer setting. */ }
+    };
     const nativeConnect = pageWindow.AudioNode?.prototype.connect;
     if (nativeConnect && pageWindow.MediaElementAudioSourceNode) {
         pageWindow.AudioNode.prototype.connect = function(destination, ...args) {
@@ -109,6 +121,14 @@
                 return nativeConnect.call(this, destination, ...args);
             }
             try {
+                const existing = mixerGraphs.get(this);
+                if (existing && existing.destination === destination) {
+                    nativeConnect.call(this, existing.bass, ...args);
+                    mixerGraph = existing;
+                    mixerMedia = this.mediaElement;
+                    applyMixerMedia(mixerMedia);
+                    return destination;
+                }
                 const context = this.context;
                 const bass = context.createBiquadFilter();
                 bass.type = 'lowshelf';
@@ -139,7 +159,6 @@
                     }
                 }
                 reverb.buffer = impulse;
-                nativeConnect.call(this, bass, ...args);
                 nativeConnect.call(bass, dry);
                 nativeConnect.call(dry, mix);
                 nativeConnect.call(bass, reverb);
@@ -150,9 +169,14 @@
                 nativeConnect.call(mix, compressor);
                 nativeConnect.call(compressor, compressed);
                 nativeConnect.call(compressed, destination);
-                mixerGraphs.add({ bass, wet, bypass, compressed });
+                // Connect the source only after the downstream graph is complete.
+                // On failure the original SoundCloud connection remains untouched.
+                nativeConnect.call(this, bass, ...args);
+                const graph = { bass, wet, bypass, compressed, destination };
+                mixerGraphs.set(this, graph);
+                mixerGraph = graph;
                 mixerMedia = this.mediaElement;
-                mixerMedia.playbackRate = mixerValues.speed;
+                applyMixerMedia(mixerMedia);
                 return destination;
             } catch (e) {
                 // If SoundCloud changes its graph, preserve its original audio.
@@ -164,20 +188,21 @@
     if (nativePlay) pageWindow.HTMLMediaElement.prototype.play = function(...args) {
         if (this instanceof pageWindow.HTMLAudioElement) {
             mixerMedia = this;
-            if (this.playbackRate !== mixerValues.speed) this.playbackRate = mixerValues.speed;
+            applyMixerMedia(this);
         }
         return nativePlay.apply(this, args);
     };
 
     const saveMixer = () => {
         try { localStorage.setItem('lc-mixer', JSON.stringify(mixerValues)); } catch (e) {}
-        for (const graph of mixerGraphs) {
+        if (mixerGraph) {
+            const graph = mixerGraph;
             graph.bass.gain.setTargetAtTime(mixerValues.bass, graph.bass.context.currentTime, 0.03);
             graph.wet.gain.setTargetAtTime(mixerValues.wet / 100 * 0.65, graph.wet.context.currentTime, 0.03);
             graph.bypass.gain.setTargetAtTime(mixerValues.boosted ? 0 : 1, graph.bypass.context.currentTime, 0.015);
             graph.compressed.gain.setTargetAtTime(mixerValues.boosted ? 0.88 : 0, graph.compressed.context.currentTime, 0.015);
         }
-        if (mixerMedia && mixerMedia.playbackRate !== mixerValues.speed) mixerMedia.playbackRate = mixerValues.speed;
+        applyMixerMedia(mixerMedia);
     };
 
     // Settings saved under the script's old name (before 7.3) move to the LiquidCloud names once
@@ -13581,6 +13606,8 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 #lc-mixer-panel .lc-mixer-preset,#lc-mixer-panel .lc-mixer-reset { border:1px solid rgba(255,255,255,.13); border-radius:99px; background:rgba(255,255,255,.08); padding:7px 11px; font-size:12px; font-weight:700; }
                 #lc-mixer-panel .lc-mixer-preset[aria-pressed=true] { background:var(--sc-accent,#d95776); color:#151418; border-color:transparent; }
                 #lc-mixer-panel .lc-mixer-preset:hover,#lc-mixer-panel .lc-mixer-reset:hover { background:rgba(255,255,255,.17); }
+                #lc-mixer-panel .lc-mixer-pitch { display:flex; align-items:center; gap:10px; margin-top:14px; padding:0 2px; color:#e9e6eb; font-size:13px; font-weight:600; cursor:pointer; }
+                #lc-mixer-panel .lc-mixer-pitch input { width:17px; height:17px; margin:0; accent-color:var(--sc-accent,#d95776); cursor:pointer; }
                 #lc-mixer-panel .lc-mixer-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:13px; }
                 #lc-mixer-panel .lc-mixer-status { color:#b9b5bd; font-size:11px; }
                 #lc-mixer-panel .lc-mixer-note { color:#aaa5ac; font-size:11px; margin:10px 0 0; }
@@ -13624,7 +13651,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 event.stopPropagation();
                 const panel = document.getElementById('lc-mixer-panel');
                 panel.hidden = !panel.hidden;
-                panel.querySelector('.lc-mixer-status').textContent = mixerGraphs.size ? 'Processing active' : 'Applies when playback starts';
+                panel.querySelector('.lc-mixer-status').textContent = mixerGraph ? 'Processing active' : 'Applies when playback starts';
             });
         }
         if (document.getElementById('lc-mixer-panel')) return;
@@ -13637,6 +13664,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-bass">Bass</label><span class="lc-mixer-value"><input type="number" data-number="bass" aria-label="Bass in decibels" min="-24" max="24" step="0.01"> dB</span></div><input id="lc-mixer-bass" type="range" data-mixer="bass" min="-12" max="12" step="0.01"></div>
             <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-wet">Reverb</label><span class="lc-mixer-value"><input type="number" data-number="wet" aria-label="Reverb percent" min="0" max="200" step="1"> %</span></div><input id="lc-mixer-wet" type="range" data-mixer="wet" min="0" max="100" step="1"></div>
             <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-speed">Speed</label><span class="lc-mixer-value"><input type="number" data-number="speed" aria-label="Playback speed" min="0.1" max="4" step="0.01"> ×</span></div><input id="lc-mixer-speed" type="range" data-mixer="speed" min="0.5" max="2" step="0.01"></div>
+            <label class="lc-mixer-pitch"><input type="checkbox" data-pitch> Preserve pitch when changing speed</label>
             <div class="lc-mixer-presets"><button class="lc-mixer-preset" type="button" aria-pressed="false">Bass boosted</button><button class="lc-mixer-reset" type="button">Reset</button></div>
             <div class="lc-mixer-foot"><span class="lc-mixer-status"></span></div>
             <p class="lc-mixer-note">Bass boosted adds compression to tame peaks.</p>`;
@@ -13650,6 +13678,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 number.value = key === 'speed' ? Number(mixerValues[key]).toFixed(2) : mixerValues[key];
             }
             panel.querySelector('.lc-mixer-preset').setAttribute('aria-pressed', String(mixerValues.boosted));
+            panel.querySelector('[data-pitch]').checked = mixerValues.preservePitch;
         };
         refresh();
         panel.querySelectorAll('[data-mixer]').forEach(input => input.addEventListener('input', () => {
@@ -13669,6 +13698,10 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             };
             input.addEventListener('change', commit);
             input.addEventListener('keydown', event => { if (event.key === 'Enter') { commit(); input.blur(); } });
+        });
+        panel.querySelector('[data-pitch]').addEventListener('change', event => {
+            mixerValues.preservePitch = event.target.checked;
+            saveMixer();
         });
         panel.querySelector('.lc-mixer-preset').addEventListener('click', () => {
             mixerValues.boosted = !mixerValues.boosted;
