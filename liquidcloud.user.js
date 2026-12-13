@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.60
+// @version      8.61
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -83,6 +83,80 @@
         else begin();
         return;
     }
+
+    // SoundCloud keeps its audio element detached from the document and has
+    // already connected it to Web Audio. Insert the mixer into that existing
+    // connection when the player builds it; creating a second media source
+    // for the element throws InvalidStateError and can silence playback.
+    const mixerDefaults = { bass: 0, wet: 0, speed: 1 };
+    let mixerValues = { ...mixerDefaults };
+    try { mixerValues = { ...mixerValues, ...JSON.parse(localStorage.getItem('lc-mixer') || '{}') }; } catch (e) {}
+    mixerValues.bass = Math.max(-12, Math.min(12, Number(mixerValues.bass) || 0));
+    mixerValues.wet = Math.max(0, Math.min(100, Number(mixerValues.wet) || 0));
+    mixerValues.speed = Math.max(0.5, Math.min(2, Number(mixerValues.speed) || 1));
+    const mixerGraphs = new Set();
+    let mixerMedia = null;
+    const nativeConnect = pageWindow.AudioNode?.prototype.connect;
+    if (nativeConnect && pageWindow.MediaElementAudioSourceNode) {
+        pageWindow.AudioNode.prototype.connect = function(destination, ...args) {
+            if (!(this instanceof pageWindow.MediaElementAudioSourceNode) ||
+                !(destination instanceof pageWindow.AudioNode) ||
+                !(this.mediaElement instanceof pageWindow.HTMLAudioElement)) {
+                return nativeConnect.call(this, destination, ...args);
+            }
+            try {
+                const context = this.context;
+                const bass = context.createBiquadFilter();
+                bass.type = 'lowshelf';
+                bass.frequency.value = 180;
+                bass.gain.value = mixerValues.bass;
+                const dry = context.createGain();
+                const wet = context.createGain();
+                wet.gain.value = mixerValues.wet / 100 * 0.65;
+                const reverb = context.createConvolver();
+                const length = Math.round(context.sampleRate * 1.5);
+                const impulse = context.createBuffer(2, length, context.sampleRate);
+                for (let channel = 0; channel < 2; channel++) {
+                    const data = impulse.getChannelData(channel);
+                    for (let i = 0; i < length; i++) {
+                        const decay = Math.pow(1 - i / length, 2.4);
+                        data[i] = (Math.random() * 2 - 1) * decay;
+                    }
+                }
+                reverb.buffer = impulse;
+                nativeConnect.call(this, bass, ...args);
+                nativeConnect.call(bass, dry);
+                nativeConnect.call(dry, destination);
+                nativeConnect.call(bass, reverb);
+                nativeConnect.call(reverb, wet);
+                nativeConnect.call(wet, destination);
+                mixerGraphs.add({ bass, wet });
+                mixerMedia = this.mediaElement;
+                mixerMedia.playbackRate = mixerValues.speed;
+                return destination;
+            } catch (e) {
+                // If SoundCloud changes its graph, preserve its original audio.
+                return nativeConnect.call(this, destination, ...args);
+            }
+        };
+    }
+    const nativePlay = pageWindow.HTMLMediaElement?.prototype.play;
+    if (nativePlay) pageWindow.HTMLMediaElement.prototype.play = function(...args) {
+        if (this instanceof pageWindow.HTMLAudioElement) {
+            mixerMedia = this;
+            if (this.playbackRate !== mixerValues.speed) this.playbackRate = mixerValues.speed;
+        }
+        return nativePlay.apply(this, args);
+    };
+
+    const saveMixer = () => {
+        try { localStorage.setItem('lc-mixer', JSON.stringify(mixerValues)); } catch (e) {}
+        for (const graph of mixerGraphs) {
+            graph.bass.gain.setTargetAtTime(mixerValues.bass, graph.bass.context.currentTime, 0.03);
+            graph.wet.gain.setTargetAtTime(mixerValues.wet / 100 * 0.65, graph.wet.context.currentTime, 0.03);
+        }
+        if (mixerMedia && mixerMedia.playbackRate !== mixerValues.speed) mixerMedia.playbackRate = mixerValues.speed;
+    };
 
     // Settings saved under the script's old name (before 7.3) move to the LiquidCloud names once
     try {
@@ -13455,6 +13529,74 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         syncVolume();
     };
 
+    /* ---------- SoundCloud audio mixer ---------- */
+    let mixerStyleReady = false;
+    const setupMixerUI = () => {
+        if (!mixerStyleReady) {
+            mixerStyleReady = true;
+            addStyle(`
+                #lc-mixer-panel { position:fixed; z-index:2147483640; top:64px; right:76px; width:min(320px,calc(100vw - 24px)); box-sizing:border-box; padding:20px; border:1px solid rgba(255,255,255,.18); border-radius:18px; background:rgba(28,28,32,.82); backdrop-filter:blur(30px) saturate(1.4); -webkit-backdrop-filter:blur(30px) saturate(1.4); box-shadow:0 18px 55px rgba(0,0,0,.4); color:#fff; font-size:14px; line-height:1.4; }
+                #lc-mixer-panel[hidden] { display:none !important; }
+                #lc-mixer-panel .lc-mixer-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+                #lc-mixer-panel h2 { margin:0; font-size:19px; line-height:1.2; color:#fff; }
+                #lc-mixer-panel button { color:inherit; cursor:pointer; }
+                #lc-mixer-panel .lc-mixer-close { border:0; background:none; font-size:22px; line-height:1; }
+                #lc-mixer-panel label { display:block; margin:14px 0 0; color:#ddd; }
+                #lc-mixer-panel .lc-mixer-label { display:flex; justify-content:space-between; gap:12px; }
+                #lc-mixer-panel input[type=range] { display:block; width:100%; margin:10px 0 0; accent-color:var(--sc-accent,#d95776); cursor:pointer; }
+                #lc-mixer-panel .lc-mixer-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; }
+                #lc-mixer-panel .lc-mixer-reset { border:0; border-radius:20px; background:rgba(255,255,255,.13); padding:7px 13px; font-weight:700; }
+                #lc-mixer-panel .lc-mixer-status { color:#aaa; font-size:11px; text-align:right; }
+            `);
+        }
+        const top = document.querySelector('#lc-top-bar .sc-top-nav-right');
+        if (top && !top.querySelector('[data-act="mixer"]')) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'sc-top-icon';
+            button.dataset.act = 'mixer';
+            button.title = 'Audio mixer';
+            button.setAttribute('aria-label', 'Audio mixer');
+            button.innerHTML = strokeIcon('<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="17" r="2" fill="currentColor"/>');
+            top.insertBefore(button, top.querySelector('[data-act="settings"]'));
+            button.addEventListener('click', (event) => {
+                event.stopPropagation();
+                const panel = document.getElementById('lc-mixer-panel');
+                panel.hidden = !panel.hidden;
+                panel.querySelector('.lc-mixer-status').textContent = mixerGraphs.size ? 'Processing active' : 'Applies when playback starts';
+            });
+        }
+        if (document.getElementById('lc-mixer-panel')) return;
+        const panel = document.createElement('section');
+        panel.id = 'lc-mixer-panel';
+        panel.hidden = true;
+        panel.setAttribute('aria-label', 'Audio mixer');
+        panel.innerHTML = `<div class="lc-mixer-head"><h2>Audio mixer</h2><button class="lc-mixer-close" type="button" aria-label="Close mixer">×</button></div>
+            <label><span class="lc-mixer-label"><span>Bass</span><output data-value="bass"></output></span><input type="range" data-mixer="bass" min="-12" max="12" step="1"></label>
+            <label><span class="lc-mixer-label"><span>Reverb</span><output data-value="wet"></output></span><input type="range" data-mixer="wet" min="0" max="100" step="1"></label>
+            <label><span class="lc-mixer-label"><span>Speed</span><output data-value="speed"></output></span><input type="range" data-mixer="speed" min="0.5" max="2" step="0.05"></label>
+            <div class="lc-mixer-foot"><button class="lc-mixer-reset" type="button">Reset</button><span class="lc-mixer-status"></span></div>`;
+        document.body.appendChild(panel);
+        const refresh = () => {
+            for (const key of ['bass', 'wet', 'speed']) {
+                panel.querySelector(`[data-mixer="${key}"]`).value = mixerValues[key];
+                panel.querySelector(`[data-value="${key}"]`).textContent = key === 'bass' ? `${mixerValues[key] > 0 ? '+' : ''}${mixerValues[key]} dB` : key === 'wet' ? `${mixerValues[key]}%` : `${Number(mixerValues[key]).toFixed(2)}×`;
+            }
+        };
+        refresh();
+        panel.querySelectorAll('[data-mixer]').forEach(input => input.addEventListener('input', () => {
+            mixerValues[input.dataset.mixer] = Number(input.value);
+            saveMixer();
+            refresh();
+        }));
+        panel.querySelector('.lc-mixer-reset').addEventListener('click', () => { mixerValues = { ...mixerDefaults }; saveMixer(); refresh(); });
+        panel.querySelector('.lc-mixer-close').addEventListener('click', () => { panel.hidden = true; });
+        document.addEventListener('pointerdown', event => {
+            if (!panel.hidden && !panel.contains(event.target) && !event.target.closest?.('#lc-top-bar [data-act="mixer"]')) panel.hidden = true;
+        });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape') panel.hidden = true; });
+    };
+
     /* ---------- Tile shelves: arrows scroll the row ---------- */
     let shelfPreloading = false;
     const setupShelfArrows = () => {
@@ -15091,6 +15233,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         setupPlaylistSweep();
         resetScrollOnNavigate();
         setupVolume();
+        setupMixerUI();
         setupShelfArrows();
         moveSearchFooter();
         updateArtistPage();
@@ -15130,6 +15273,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     // The song page depends on state the observer cannot see (the iframe's own document, playback state)
     setInterval(() => {
         setupVolume();
+        setupMixerUI();
         updateTrackPage();
         runPendingAutoplay();
         syncVolume();
