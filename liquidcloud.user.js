@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.54
+// @version      8.55
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -6996,12 +6996,16 @@
 
         #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l,
         .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l {
-            background-image: linear-gradient(90deg, var(--title-tone) calc(var(--p, 0) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 0) * 1.12% + 16%)) !important;
+            background-image: linear-gradient(90deg, var(--title-tone) calc(var(--p, 0) * 1%), rgba(255,255,255,.44) calc(var(--p, 0) * 1%)) !important;
             filter: none !important;
         }
-        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit.sc-title-sung,
-        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit.sc-title-sung {
-            filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px var(--sc-title-1)) drop-shadow(0 0 21px var(--sc-title-2));
+        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit {
+            text-shadow: none;
+        }
+        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l.sc-title-lit,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l.sc-title-lit {
+            filter: drop-shadow(0 0 calc(var(--p, 0) * .07px) var(--title-tone)) drop-shadow(0 0 calc(var(--p, 0) * .13px) var(--title-tone)) !important;
         }
         #sc-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l,
         .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l {
@@ -7013,7 +7017,11 @@
         }
         #sc-lyrics .sc-ly-line.sc-past .sc-title-hit,
         .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit {
-            filter: drop-shadow(0 0 5px var(--sc-title-1)) drop-shadow(0 0 11px var(--sc-title-2)) !important;
+            text-shadow: none;
+        }
+        #sc-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l,
+        .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l {
+            filter: drop-shadow(0 0 5px var(--title-tone)) !important;
         }
         .sc-title-tone-0 { --title-tone: var(--sc-title-1); }
         .sc-title-tone-1 { --title-tone: var(--sc-title-2); }
@@ -13156,7 +13164,6 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 el._words.forEach((entry, w) => {
                     const word = words[w];
                     if (!word || !entry.letters.length) return;
-                    if (entry.span.classList.contains('sc-title-hit')) entry.span.classList.toggle('sc-title-sung', time >= word.t);
                     // The bounce, by letter or by word (settings: style, and for each style a height and a length).
                     // Letter: each letter rises as the sweep reaches it and settles as the sweep leaves, a smooth bump centred
                     // on the sweep crossing it, as wide as the sweep takes to cross about two letters (times the length).
@@ -13185,6 +13192,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                     entry.letters.forEach((letter, n) => {
                         const start = word.t + share * n;
                         const progress = Math.min(1, Math.max(0, (time - start) / share));
+                        if (entry.span.classList.contains('sc-title-hit')) letter.el.classList.toggle('sc-title-lit', progress > 0);
                         let scale = 1, lift = 0, glow = wordGlow;
                         if (!byWord) {
                             const u = (time - (start + share / 2)) / half;
