@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.57
+// @version      8.58
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -10965,10 +10965,16 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
 
     // Lyrics search starts from cleanTitle and also drops trailing credits and hashtags, which never
     // appear in LRCLIB's song names
-    const cleanSongTitle = (text) => cleanTitle(text)
-        .replace(/\s+(prod\.?|ft\.?|feat\.?)\s.*$/i, '')
-        .replace(/\s*#\S+/g, '')
-        .trim();
+    const cleanSongTitle = (text, artist = '') => {
+        let title = cleanTitle(text)
+            .replace(/\s+(prod\.?|ft\.?|feat\.?)\s.*$/i, '')
+            .replace(/\s*#\S+/g, '')
+            .trim();
+        const by = title.match(/\s+by\s+(.+)$/i);
+        if (by && artist && plainKey(by[1]) === plainKey(cleanArtistName(artist)))
+            title = title.slice(0, by.index).trim();
+        return title;
+    };
     const cleanArtistName = (text) => text.replace(/\s*\(@[^)]*\)/g, '').replace(/\s*@\S+/g, '').trim();
 
     const parseLrc = (lrc) => {
@@ -10998,7 +11004,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
 
     const fetchLyrics = async (np) => {
         const artist = cleanArtistName(np.artist);
-        const candidates = [{ track: cleanSongTitle(np.title), artist }];
+        const candidates = [{ track: cleanSongTitle(np.title, artist), artist }];
         // uploads titled "Artist - Song"
         const dash = np.title.split(/\s+[-–—]\s+/);
         if (dash.length === 2) candidates.push({ track: cleanSongTitle(dash[1]), artist: cleanArtistName(dash[0]) });
@@ -11032,7 +11038,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     const plainKey = (text) => (text || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '');
 
     const fetchGeniusLyrics = async (np) => {
-        const pairs = [[cleanSongTitle(np.title), cleanArtistName(np.artist)]];
+        const pairs = [[cleanSongTitle(np.title, np.artist), cleanArtistName(np.artist)]];
         const dash = np.title.split(/\s+[-\u2013\u2014]\s+/);
         if (dash.length === 2) pairs.push([cleanSongTitle(dash[1]), cleanArtistName(dash[0])]);
         for (const [title, artist] of pairs) {
@@ -11421,7 +11427,8 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         visibleLyricScroll = scroll;
         scroll._lines = [];
         scroll.addEventListener('wheel', () => { lyrics.lastWheel = Date.now(); }, { passive: true });
-        const songTitle = cleanTitle(nowPlaying()?.title || '');
+        const np = nowPlaying();
+        const songTitle = cleanSongTitle(np?.title || '', np?.artist || '');
         content.lines.forEach((line) => {
             const el = document.createElement('div');
             el.className = 'sc-ly-line' + (line.right ? ' sc-ly-right' : '');
