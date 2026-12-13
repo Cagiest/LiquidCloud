@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.53
+// @version      8.54
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7003,6 +7003,18 @@
         .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit.sc-title-sung {
             filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px var(--sc-title-1)) drop-shadow(0 0 21px var(--sc-title-2));
         }
+        #sc-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l,
+        .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l {
+            color: transparent;
+            -webkit-text-fill-color: transparent;
+            background-image: linear-gradient(var(--title-tone), var(--title-tone)) !important;
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+        #sc-lyrics .sc-ly-line.sc-past .sc-title-hit,
+        .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit {
+            filter: drop-shadow(0 0 5px var(--sc-title-1)) drop-shadow(0 0 11px var(--sc-title-2)) !important;
+        }
         .sc-title-tone-0 { --title-tone: var(--sc-title-1); }
         .sc-title-tone-1 { --title-tone: var(--sc-title-2); }
         .sc-title-tone-2 { --title-tone: var(--sc-title-3); }
@@ -13144,7 +13156,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 el._words.forEach((entry, w) => {
                     const word = words[w];
                     if (!word || !entry.letters.length) return;
-                    if (entry.span.classList.contains('sc-title-hit')) entry.span.classList.toggle('sc-title-sung', time >= word.t && time < word.e + 0.2);
+                    if (entry.span.classList.contains('sc-title-hit')) entry.span.classList.toggle('sc-title-sung', time >= word.t);
                     // The bounce, by letter or by word (settings: style, and for each style a height and a length).
                     // Letter: each letter rises as the sweep reaches it and settles as the sweep leaves, a smooth bump centred
                     // on the sweep crossing it, as wide as the sweep takes to cross about two letters (times the length).
