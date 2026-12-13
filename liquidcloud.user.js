@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.52
+// @version      8.53
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -6997,11 +6997,15 @@
         #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l,
         .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l {
             background-image: linear-gradient(90deg, var(--title-tone) calc(var(--p, 0) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 0) * 1.12% + 16%)) !important;
-            filter: drop-shadow(0 0 5px color-mix(in srgb, var(--title-tone) 70%, transparent));
+            filter: none !important;
         }
-        .sc-title-tone-0 { --title-tone: color-mix(in srgb, var(--sc-title-1) 72%, white); }
-        .sc-title-tone-1 { --title-tone: color-mix(in srgb, var(--sc-title-2) 72%, white); }
-        .sc-title-tone-2 { --title-tone: color-mix(in srgb, var(--sc-title-3) 72%, white); }
+        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit.sc-title-sung,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit.sc-title-sung {
+            filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 13px var(--sc-title-1)) drop-shadow(0 0 21px var(--sc-title-2));
+        }
+        .sc-title-tone-0 { --title-tone: var(--sc-title-1); }
+        .sc-title-tone-1 { --title-tone: var(--sc-title-2); }
+        .sc-title-tone-2 { --title-tone: var(--sc-title-3); }
 
         #sc-lyrics .sc-ly-line:not(.sc-active) .sc-w,
         .sc-lyf-lyrics .sc-ly-line:not(.sc-active) .sc-w {
@@ -13140,6 +13144,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 el._words.forEach((entry, w) => {
                     const word = words[w];
                     if (!word || !entry.letters.length) return;
+                    if (entry.span.classList.contains('sc-title-hit')) entry.span.classList.toggle('sc-title-sung', time >= word.t && time < word.e + 0.2);
                     // The bounce, by letter or by word (settings: style, and for each style a height and a length).
                     // Letter: each letter rises as the sweep reaches it and settles as the sweep leaves, a smooth bump centred
                     // on the sweep crossing it, as wide as the sweep takes to cross about two letters (times the length).
@@ -13217,6 +13222,10 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         };
         return `#${f(0)}${f(8)}${f(4)}`;
     };
+    const vividTitleColor = (hex) => {
+        const [h, s] = rgbToHsl(...[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+        return hslToHex(h, s < 0.08 ? 0 : Math.min(1, Math.max(0.78, s * 1.4)), 0.78);
+    };
 
     // The artwork's main colours, as they look: its pixels are grouped into five colour clusters (k-means),
     // ranked by how much of the cover they fill (near-black counts for little, it cannot glow). Each keeps
@@ -13282,7 +13291,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 }
                 const best = buckets.reduce((a, b) => (b.w > a.w ? b : a));
                 artPalette = paletteFrom(px);
-                artPalette.forEach((shade, i) => document.documentElement.style.setProperty(`--sc-title-${i + 1}`, shade));
+                artPalette.forEach((shade, i) => document.documentElement.style.setProperty(`--sc-title-${i + 1}`, vividTitleColor(shade)));
                 let color;
                 if (total / (size * size) < 0.04 || best.w === 0) {
                     color = 'hsl(0, 0%, 60%)'; // black-and-white artwork: neutral accent
