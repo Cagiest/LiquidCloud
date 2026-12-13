@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.61
+// @version      8.62
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -88,12 +88,13 @@
     // already connected it to Web Audio. Insert the mixer into that existing
     // connection when the player builds it; creating a second media source
     // for the element throws InvalidStateError and can silence playback.
-    const mixerDefaults = { bass: 0, wet: 0, speed: 1 };
+    const mixerDefaults = { bass: 0, wet: 0, speed: 1, boosted: false };
     let mixerValues = { ...mixerDefaults };
     try { mixerValues = { ...mixerValues, ...JSON.parse(localStorage.getItem('lc-mixer') || '{}') }; } catch (e) {}
     mixerValues.bass = Math.max(-12, Math.min(12, Number(mixerValues.bass) || 0));
     mixerValues.wet = Math.max(0, Math.min(100, Number(mixerValues.wet) || 0));
     mixerValues.speed = Math.max(0.5, Math.min(2, Number(mixerValues.speed) || 1));
+    mixerValues.boosted = mixerValues.boosted === true;
     const mixerGraphs = new Set();
     let mixerMedia = null;
     const nativeConnect = pageWindow.AudioNode?.prototype.connect;
@@ -112,6 +113,17 @@
                 bass.gain.value = mixerValues.bass;
                 const dry = context.createGain();
                 const wet = context.createGain();
+                const mix = context.createGain();
+                const bypass = context.createGain();
+                const compressed = context.createGain();
+                const compressor = context.createDynamicsCompressor();
+                compressor.threshold.value = -16;
+                compressor.knee.value = 12;
+                compressor.ratio.value = 4;
+                compressor.attack.value = 0.012;
+                compressor.release.value = 0.18;
+                bypass.gain.value = mixerValues.boosted ? 0 : 1;
+                compressed.gain.value = mixerValues.boosted ? 0.88 : 0;
                 wet.gain.value = mixerValues.wet / 100 * 0.65;
                 const reverb = context.createConvolver();
                 const length = Math.round(context.sampleRate * 1.5);
@@ -126,11 +138,16 @@
                 reverb.buffer = impulse;
                 nativeConnect.call(this, bass, ...args);
                 nativeConnect.call(bass, dry);
-                nativeConnect.call(dry, destination);
+                nativeConnect.call(dry, mix);
                 nativeConnect.call(bass, reverb);
                 nativeConnect.call(reverb, wet);
-                nativeConnect.call(wet, destination);
-                mixerGraphs.add({ bass, wet });
+                nativeConnect.call(wet, mix);
+                nativeConnect.call(mix, bypass);
+                nativeConnect.call(bypass, destination);
+                nativeConnect.call(mix, compressor);
+                nativeConnect.call(compressor, compressed);
+                nativeConnect.call(compressed, destination);
+                mixerGraphs.add({ bass, wet, bypass, compressed });
                 mixerMedia = this.mediaElement;
                 mixerMedia.playbackRate = mixerValues.speed;
                 return destination;
@@ -154,6 +171,8 @@
         for (const graph of mixerGraphs) {
             graph.bass.gain.setTargetAtTime(mixerValues.bass, graph.bass.context.currentTime, 0.03);
             graph.wet.gain.setTargetAtTime(mixerValues.wet / 100 * 0.65, graph.wet.context.currentTime, 0.03);
+            graph.bypass.gain.setTargetAtTime(mixerValues.boosted ? 0 : 1, graph.bypass.context.currentTime, 0.015);
+            graph.compressed.gain.setTargetAtTime(mixerValues.boosted ? 0.88 : 0, graph.compressed.context.currentTime, 0.015);
         }
         if (mixerMedia && mixerMedia.playbackRate !== mixerValues.speed) mixerMedia.playbackRate = mixerValues.speed;
     };
@@ -13535,21 +13554,60 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         if (!mixerStyleReady) {
             mixerStyleReady = true;
             addStyle(`
-                #lc-mixer-panel { position:fixed; z-index:2147483640; top:64px; right:76px; width:min(320px,calc(100vw - 24px)); box-sizing:border-box; padding:20px; border:1px solid rgba(255,255,255,.18); border-radius:18px; background:rgba(28,28,32,.82); backdrop-filter:blur(30px) saturate(1.4); -webkit-backdrop-filter:blur(30px) saturate(1.4); box-shadow:0 18px 55px rgba(0,0,0,.4); color:#fff; font-size:14px; line-height:1.4; }
+                #lc-mixer-panel { position:fixed; z-index:2147483640; top:64px; right:18px; width:min(360px,calc(100vw - 24px)); box-sizing:border-box; padding:18px; border:1px solid rgba(255,255,255,.22); border-radius:22px; background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,255,255,.02) 45%),rgba(25,24,30,.79); backdrop-filter:blur(38px) saturate(1.6); -webkit-backdrop-filter:blur(38px) saturate(1.6); box-shadow:inset 0 1px rgba(255,255,255,.18),0 22px 60px rgba(0,0,0,.42); color:#fff; font-size:14px; line-height:1.4; }
                 #lc-mixer-panel[hidden] { display:none !important; }
-                #lc-mixer-panel .lc-mixer-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
-                #lc-mixer-panel h2 { margin:0; font-size:19px; line-height:1.2; color:#fff; }
+                #lc-mixer-panel .lc-mixer-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; }
+                #lc-mixer-panel h2 { margin:0; font-size:20px; line-height:1.2; color:#fff; }
+                #lc-mixer-panel .lc-mixer-subtitle { margin:0 0 16px; color:#bdb9c0; font-size:12px; }
                 #lc-mixer-panel button { color:inherit; cursor:pointer; }
-                #lc-mixer-panel .lc-mixer-close { border:0; background:none; font-size:22px; line-height:1; }
-                #lc-mixer-panel label { display:block; margin:14px 0 0; color:#ddd; }
-                #lc-mixer-panel .lc-mixer-label { display:flex; justify-content:space-between; gap:12px; }
-                #lc-mixer-panel input[type=range] { display:block; width:100%; margin:10px 0 0; accent-color:var(--sc-accent,#d95776); cursor:pointer; }
-                #lc-mixer-panel .lc-mixer-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:18px; }
-                #lc-mixer-panel .lc-mixer-reset { border:0; border-radius:20px; background:rgba(255,255,255,.13); padding:7px 13px; font-weight:700; }
-                #lc-mixer-panel .lc-mixer-status { color:#aaa; font-size:11px; text-align:right; }
+                #lc-mixer-panel .lc-mixer-close { display:grid; place-items:center; width:30px; height:30px; border:0; border-radius:50%; background:rgba(255,255,255,.09); font-size:20px; line-height:1; }
+                #lc-mixer-panel .lc-mixer-close:hover { background:rgba(255,255,255,.17); }
+                #lc-mixer-panel .lc-mixer-row { padding:13px 14px 15px; margin-top:9px; border:1px solid rgba(255,255,255,.075); border-radius:15px; background:rgba(255,255,255,.045); }
+                #lc-mixer-panel .lc-mixer-label { display:flex; justify-content:space-between; align-items:center; gap:12px; font-weight:650; }
+                #lc-mixer-panel .lc-mixer-value { display:flex; align-items:center; border:1px solid rgba(255,255,255,.14); border-radius:9px; background:rgba(0,0,0,.20); color:#d8d4db; padding-right:8px; font-size:12px; font-weight:600; }
+                #lc-mixer-panel input[type=number] { width:45px; height:27px; padding:0 2px 0 7px; color:#fff; background:transparent; border:0; outline:0; text-align:right; font:inherit; appearance:textfield; -moz-appearance:textfield; }
+                #lc-mixer-panel input[type=number]::-webkit-inner-spin-button,#lc-mixer-panel input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0; }
+                #lc-mixer-panel .lc-mixer-value:focus-within { border-color:var(--sc-accent,#d95776); box-shadow:0 0 0 2px rgba(255,255,255,.08); }
+                #lc-mixer-panel input[type=range] { display:block; width:100%; height:20px; margin:12px 0 0; background:transparent; cursor:pointer; appearance:none; -webkit-appearance:none; }
+                #lc-mixer-panel input[type=range]::-webkit-slider-runnable-track { height:5px; border-radius:99px; background:linear-gradient(90deg,var(--sc-accent,#d95776) var(--lc-fill),rgba(255,255,255,.22) var(--lc-fill)); }
+                #lc-mixer-panel input[type=range]::-moz-range-track { height:5px; border-radius:99px; background:rgba(255,255,255,.22); }
+                #lc-mixer-panel input[type=range]::-moz-range-progress { height:5px; border-radius:99px; background:var(--sc-accent,#d95776); }
+                #lc-mixer-panel input[type=range]::-webkit-slider-thumb { appearance:none; -webkit-appearance:none; width:15px; height:15px; margin-top:-5px; border:2px solid #fff; border-radius:50%; background:var(--sc-accent,#d95776); box-shadow:0 2px 7px rgba(0,0,0,.4); }
+                #lc-mixer-panel input[type=range]::-moz-range-thumb { width:12px; height:12px; border:2px solid #fff; border-radius:50%; background:var(--sc-accent,#d95776); }
+                #lc-mixer-panel .lc-mixer-presets { display:flex; align-items:center; gap:8px; margin-top:14px; }
+                #lc-mixer-panel .lc-mixer-preset,#lc-mixer-panel .lc-mixer-reset { border:1px solid rgba(255,255,255,.13); border-radius:99px; background:rgba(255,255,255,.08); padding:7px 11px; font-size:12px; font-weight:700; }
+                #lc-mixer-panel .lc-mixer-preset[aria-pressed=true] { background:var(--sc-accent,#d95776); color:#151418; border-color:transparent; }
+                #lc-mixer-panel .lc-mixer-preset:hover,#lc-mixer-panel .lc-mixer-reset:hover { background:rgba(255,255,255,.17); }
+                #lc-mixer-panel .lc-mixer-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:13px; }
+                #lc-mixer-panel .lc-mixer-status { color:#b9b5bd; font-size:11px; }
+                #lc-mixer-panel .lc-mixer-note { color:#aaa5ac; font-size:11px; margin:10px 0 0; }
+                #lc-top-bar .sc-top-search-wrap { position:relative !important; gap:10px !important; padding:0 13px !important; background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.025)),rgba(27,27,33,.70) !important; border:1px solid rgba(255,255,255,.18) !important; box-shadow:inset 0 1px rgba(255,255,255,.17),0 5px 19px rgba(0,0,0,.22) !important; transition:border-color .18s,box-shadow .18s,background .18s !important; }
+                #lc-top-bar .sc-top-search-wrap:hover { border-color:rgba(255,255,255,.32) !important; }
+                #lc-top-bar .sc-top-search-wrap:focus-within { border-color:rgba(255,255,255,.55) !important; background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.035)),rgba(29,29,34,.84) !important; box-shadow:inset 0 1px rgba(255,255,255,.20),0 0 0 3px rgba(255,255,255,.08),0 8px 22px rgba(0,0,0,.25) !important; }
+                #lc-top-bar .sc-top-search-wrap > svg { flex:none; width:18px !important; height:18px !important; opacity:.82; }
+                #lc-top-bar #sc-custom-search-input { flex:1; min-width:0; height:100%; margin:0 !important; padding:0 !important; background:transparent !important; border:0 !important; outline:0 !important; box-shadow:none !important; color:#f8f7fa !important; -webkit-text-fill-color:#f8f7fa !important; caret-color:#fff !important; font-size:14px !important; font-weight:450 !important; }
+                #lc-top-bar #sc-custom-search-input::placeholder { color:#aaa6ae !important; opacity:1; }
+                #lc-top-bar #sc-custom-search-input::selection { background:rgba(224,100,137,.58); color:#fff; -webkit-text-fill-color:#fff; }
+                #lc-top-bar .lc-search-clear { flex:none; display:grid; place-items:center; width:24px; height:24px; border:0; border-radius:50%; background:rgba(255,255,255,.10); color:#d8d5dc; cursor:pointer; font-size:16px; line-height:1; }
+                #lc-top-bar .lc-search-clear:hover { background:rgba(255,255,255,.20); color:#fff; }
+                #lc-top-bar .lc-search-clear[hidden] { display:none !important; }
             `);
         }
         const top = document.querySelector('#lc-top-bar .sc-top-nav-right');
+        const search = document.querySelector('#lc-top-bar .sc-top-search-wrap');
+        if (search?.querySelector('#sc-custom-search-input') && !search.querySelector('.lc-search-clear')) {
+            const input = search.querySelector('#sc-custom-search-input');
+            const clear = document.createElement('button');
+            clear.type = 'button';
+            clear.className = 'lc-search-clear';
+            clear.setAttribute('aria-label', 'Clear search');
+            clear.textContent = '×';
+            const sync = () => { clear.hidden = !input.value; };
+            search.appendChild(clear);
+            clear.addEventListener('click', () => { input.value = ''; input.focus(); sync(); });
+            input.addEventListener('input', sync);
+            sync();
+        }
         if (top && !top.querySelector('[data-act="mixer"]')) {
             const button = document.createElement('button');
             button.type = 'button';
@@ -13572,16 +13630,23 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         panel.hidden = true;
         panel.setAttribute('aria-label', 'Audio mixer');
         panel.innerHTML = `<div class="lc-mixer-head"><h2>Audio mixer</h2><button class="lc-mixer-close" type="button" aria-label="Close mixer">×</button></div>
-            <label><span class="lc-mixer-label"><span>Bass</span><output data-value="bass"></output></span><input type="range" data-mixer="bass" min="-12" max="12" step="1"></label>
-            <label><span class="lc-mixer-label"><span>Reverb</span><output data-value="wet"></output></span><input type="range" data-mixer="wet" min="0" max="100" step="1"></label>
-            <label><span class="lc-mixer-label"><span>Speed</span><output data-value="speed"></output></span><input type="range" data-mixer="speed" min="0.5" max="2" step="0.05"></label>
-            <div class="lc-mixer-foot"><button class="lc-mixer-reset" type="button">Reset</button><span class="lc-mixer-status"></span></div>`;
+            <p class="lc-mixer-subtitle">Shape the sound while you listen</p>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-bass">Bass</label><span class="lc-mixer-value"><input type="number" data-number="bass" aria-label="Bass in decibels" min="-12" max="12" step="0.01"> dB</span></div><input id="lc-mixer-bass" type="range" data-mixer="bass" min="-12" max="12" step="0.01"></div>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-wet">Reverb</label><span class="lc-mixer-value"><input type="number" data-number="wet" aria-label="Reverb percent" min="0" max="100" step="1"> %</span></div><input id="lc-mixer-wet" type="range" data-mixer="wet" min="0" max="100" step="1"></div>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-speed">Speed</label><span class="lc-mixer-value"><input type="number" data-number="speed" aria-label="Playback speed" min="0.5" max="2" step="0.01"> ×</span></div><input id="lc-mixer-speed" type="range" data-mixer="speed" min="0.5" max="2" step="0.01"></div>
+            <div class="lc-mixer-presets"><button class="lc-mixer-preset" type="button" aria-pressed="false">Bass boosted</button><button class="lc-mixer-reset" type="button">Reset</button></div>
+            <div class="lc-mixer-foot"><span class="lc-mixer-status"></span></div>
+            <p class="lc-mixer-note">Bass boosted adds compression to tame peaks.</p>`;
         document.body.appendChild(panel);
         const refresh = () => {
             for (const key of ['bass', 'wet', 'speed']) {
-                panel.querySelector(`[data-mixer="${key}"]`).value = mixerValues[key];
-                panel.querySelector(`[data-value="${key}"]`).textContent = key === 'bass' ? `${mixerValues[key] > 0 ? '+' : ''}${mixerValues[key]} dB` : key === 'wet' ? `${mixerValues[key]}%` : `${Number(mixerValues[key]).toFixed(2)}×`;
+                const slider = panel.querySelector(`[data-mixer="${key}"]`);
+                const number = panel.querySelector(`[data-number="${key}"]`);
+                slider.value = mixerValues[key];
+                slider.style.setProperty('--lc-fill', `${(mixerValues[key] - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100}%`);
+                number.value = key === 'speed' ? Number(mixerValues[key]).toFixed(2) : mixerValues[key];
             }
+            panel.querySelector('.lc-mixer-preset').setAttribute('aria-pressed', String(mixerValues.boosted));
         };
         refresh();
         panel.querySelectorAll('[data-mixer]').forEach(input => input.addEventListener('input', () => {
@@ -13589,6 +13654,27 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             saveMixer();
             refresh();
         }));
+        panel.querySelectorAll('[data-number]').forEach(input => {
+            const commit = () => {
+                const value = Number(input.value);
+                if (input.value.trim() && Number.isFinite(value)) {
+                    const min = Number(input.min), max = Number(input.max);
+                    const clamped = Math.max(min, Math.min(max, value));
+                    mixerValues[input.dataset.number] = input.dataset.number === 'wet' ? Math.round(clamped) : Math.round(clamped * 100) / 100;
+                    saveMixer();
+                }
+                refresh();
+            };
+            input.addEventListener('change', commit);
+            input.addEventListener('keydown', event => { if (event.key === 'Enter') { commit(); input.blur(); } });
+        });
+        panel.querySelector('.lc-mixer-preset').addEventListener('click', () => {
+            mixerValues.boosted = !mixerValues.boosted;
+            if (mixerValues.boosted) mixerValues.bass = 8;
+            else if (mixerValues.bass === 8) mixerValues.bass = 0;
+            saveMixer();
+            refresh();
+        });
         panel.querySelector('.lc-mixer-reset').addEventListener('click', () => { mixerValues = { ...mixerDefaults }; saveMixer(); refresh(); });
         panel.querySelector('.lc-mixer-close').addEventListener('click', () => { panel.hidden = true; });
         document.addEventListener('pointerdown', event => {
