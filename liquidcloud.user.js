@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.58
+// @version      8.59
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -10959,7 +10959,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         .replace(/\s*\([^)]*\)/g, '')
         .replace(/\s*\[[^\]]*\]/g, '')
         .replace(/\s*\*[^^*]*\*/g, '')
-        .replace(/\s+(OUT\s+EVERYWHERE|MUSIC\s+VID.*|OUT\s+ON\s+YT).*$/i, '')
+        .replace(/\s+\*?(NOW\s+ON\s+ALL|OUT\s+EVERYWHERE|MUSIC\s+VID(?:EO)?|OUT\s+ON\s+YT)\b.*$/i, '')
         .replace(/\s+w\/\s+.*/i, '')
         .trim();
 
@@ -13990,16 +13990,17 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
 
     /* ---------- Track title cleanup ---------- */
     const sanitizeTrackTitles = () => {
-        document.querySelectorAll('.trackItem__trackTitle, a.soundTitle__title').forEach((el) => {
-            if (el.dataset.scSanitized === 'true') return;
-
-            let text = el.innerText || '';
+        document.querySelectorAll('.trackItem__trackTitle, .trackItem__title, a.soundTitle__title').forEach((el) => {
+            if (el.querySelector('.trackItem__trackTitle')) return;
+            const text = (el.innerText || '').trim();
+            if (!text || el.dataset.scSanitizedText === text) return;
             const cleaned = cleanTitle(text);
 
             if (cleaned && cleaned !== text) {
                 el.innerText = cleaned;
             }
-            el.dataset.scSanitized = 'true';
+            // SoundCloud can reuse a row for another track without replacing its title element.
+            el.dataset.scSanitizedText = (el.innerText || '').trim();
         });
 
         // player bar: SoundCloud rewrites this on every track change, so compare instead of flagging
