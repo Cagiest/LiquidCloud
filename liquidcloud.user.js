@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.56
+// @version      8.57
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -11397,8 +11397,11 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         });
         if (indices.length) groups.push({ text: normalize(indices.map(n => words[n].text).join('')), indices });
         const hits = new Set();
+        const matches = (part, actual) => actual === part ||
+            (part.length > 1 && actual.startsWith(part) &&
+                Array.from(actual.slice(part.length)).every(char => char === part.at(-1)));
         for (let i = 0; i <= groups.length - phrase.length; i++) {
-            if (phrase.every((part, n) => groups[i + n].text === part))
+            if (phrase.every((part, n) => matches(part, groups[i + n].text)))
                 for (let n = 0; n < phrase.length; n++) groups[i + n].indices.forEach(index => hits.add(index));
         }
         return hits;
