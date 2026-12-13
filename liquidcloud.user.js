@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.59
+// @version      8.60
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -15108,6 +15108,24 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         timeout = setTimeout(cleanDOM, 100);
     });
     observer.observe(document.body, { childList: true, subtree: true });
+
+    // SoundCloud fills and reuses playlist rows after the initial DOM pass. The broad
+    // page observer above debounces while other UI keeps changing, so title cleanup
+    // needs its own bounded pass that cannot be postponed indefinitely.
+    let titleSweepPending = false;
+    const titleObserver = new MutationObserver((records) => {
+        const touchesTitle = records.some((record) => {
+            const target = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
+            if (target?.closest?.('.trackItem__trackTitle, .trackItem__title, a.soundTitle__title')) return true;
+            return [...record.addedNodes].some(node => node.nodeType === Node.ELEMENT_NODE &&
+                (node.matches?.('.trackItem__trackTitle, .trackItem__title, .trackItem') ||
+                    node.querySelector?.('.trackItem__trackTitle, .trackItem__title')));
+        });
+        if (!touchesTitle || titleSweepPending) return;
+        titleSweepPending = true;
+        setTimeout(() => { titleSweepPending = false; sanitizeTrackTitles(); }, 120);
+    });
+    titleObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
 
     // The song page depends on state the observer cannot see (the iframe's own document, playback state)
     setInterval(() => {
