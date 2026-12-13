@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.65
+// @version      8.66
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -112,6 +112,7 @@
         } catch (e) { /* Never interrupt SoundCloud playback for a mixer setting. */ }
     };
     const nativeConnect = pageWindow.AudioNode?.prototype.connect;
+    const nativeDisconnect = pageWindow.AudioNode?.prototype.disconnect;
     if (nativeConnect && pageWindow.MediaElementAudioSourceNode) {
         pageWindow.AudioNode.prototype.connect = function(destination, ...args) {
             if (!(this instanceof pageWindow.MediaElementAudioSourceNode) ||
@@ -184,6 +185,23 @@
                 // If SoundCloud changes its graph, preserve its original audio.
                 return nativeConnect.call(this, destination, ...args);
             }
+        };
+    }
+    if (nativeDisconnect && pageWindow.MediaElementAudioSourceNode) {
+        pageWindow.AudioNode.prototype.disconnect = function(...args) {
+            const graph = this instanceof pageWindow.MediaElementAudioSourceNode ? mixerGraphs.get(this) : null;
+            if (!graph) return nativeDisconnect.apply(this, args);
+            // SoundCloud disconnects the destination it originally passed to
+            // connect(). Our source is connected to the inserted bass node.
+            const routed = args[0] === graph.destination ? [graph.bass, ...args.slice(1)] : args;
+            const result = nativeDisconnect.apply(this, routed);
+            if (!args.length || typeof args[0] === 'number' || args[0] === graph.destination || args[0] === graph.bass) {
+                mixerGraphs.delete(this);
+                if (mixerGraph === graph) mixerGraph = null;
+                try { nativeDisconnect.call(graph.bypass); } catch (e) {}
+                try { nativeDisconnect.call(graph.output); } catch (e) {}
+            }
+            return result;
         };
     }
     const nativePlay = pageWindow.HTMLMediaElement?.prototype.play;
