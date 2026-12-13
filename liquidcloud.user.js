@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.55
+// @version      8.56
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -7023,9 +7023,22 @@
         .sc-lyf-lyrics .sc-ly-line.sc-past .sc-title-hit .sc-l {
             filter: drop-shadow(0 0 5px var(--title-tone)) !important;
         }
-        .sc-title-tone-0 { --title-tone: var(--sc-title-1); }
-        .sc-title-tone-1 { --title-tone: var(--sc-title-2); }
-        .sc-title-tone-2 { --title-tone: var(--sc-title-3); }
+        @property --title-tone { syntax: '<color>'; inherits: false; initial-value: #ff9cbb; }
+        @keyframes sc-title-dye {
+            0%, 100% { --title-tone: var(--sc-title-1); }
+            33.33% { --title-tone: var(--sc-title-2); }
+            66.67% { --title-tone: var(--sc-title-3); }
+        }
+        #sc-lyrics .sc-title-hit .sc-l,
+        .sc-lyf-lyrics .sc-title-hit .sc-l {
+            animation: sc-title-dye 18s linear infinite;
+            animation-delay: var(--title-delay, 0s);
+            animation-play-state: paused;
+        }
+        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l {
+            animation-play-state: running;
+        }
 
         #sc-lyrics .sc-ly-line:not(.sc-active) .sc-w,
         .sc-lyf-lyrics .sc-ly-line:not(.sc-active) .sc-w {
@@ -11411,7 +11424,6 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             el.className = 'sc-ly-line' + (line.right ? ' sc-ly-right' : '');
             if (content.synced && line.words && line.words.length) {
                 const titleHits = titlePhraseHits(line.words, songTitle);
-                const titleLetterCount = line.words.reduce((count, word, i) => count + (titleHits.has(i) ? Array.from(word.text || '').length : 0), 0);
                 let titleLetterIndex = 0;
                 // one span per word (or syllable) so each can light up as it is sung
                 el._words = [];
@@ -11433,7 +11445,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                     const letters = Array.from(word.text || '').map((ch) => {
                         const l = document.createElement('span');
                         l.className = 'sc-l';
-                        if (titleHits.has(n)) l.classList.add(`sc-title-tone-${Math.min(2, Math.floor(3 * titleLetterIndex++ / Math.max(1, titleLetterCount)))}`);
+                        if (titleHits.has(n)) l.style.setProperty('--title-delay', `${(-0.7 * titleLetterIndex++).toFixed(2)}s`);
                         l.textContent = ch;
                         span.appendChild(l);
                         return { el: l, shown: '' };
