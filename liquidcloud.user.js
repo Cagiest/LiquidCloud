@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.49
+// @version      8.50
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -10561,13 +10561,19 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     const playlistData = (entry, playlist) => {
         const durations = new Map(); // track path -> ms
         const ids = new Map();       // track path -> id (used when reordering and removing)
+        const titles = new Map();    // SoundCloud can replace the playing row's title node
+        (playlist.tracks || []).forEach((track) => {
+            if (track?.permalink_url && track.title) {
+                try { titles.set(new URL(track.permalink_url).pathname, track.title.trim()); } catch (_) {}
+            }
+        });
         (entry.ids || []).forEach((id) => {
             const info = trackInfo[id];
             if (!info) return;
             ids.set(info[0], id);
             if (info[1]) durations.set(info[0], info[1]);
         });
-        return { playlist, durations, ids, added: entry.added || {} };
+        return { playlist, durations, ids, titles, added: entry.added || {} };
     };
     // one request for the playlist; then only songs never seen before are looked up (50 a request)
     const fetchPlaylist = async (path) => {
@@ -10769,7 +10775,11 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 album.className = 'sc-track-album';
                 right.prepend(album);
             }
-            if (album.textContent !== title.textContent.trim()) album.textContent = title.textContent.trim();
+            const albumTitle = data.titles.get(trackPath) || title.textContent.trim() || item.dataset.lcAlbumTitle;
+            if (albumTitle) {
+                item.dataset.lcAlbumTitle = albumTitle;
+                if (album.textContent !== albumTitle) album.textContent = albumTitle;
+            }
             // when it was added (kept by LiquidCloud: see snapshotPlaylist)
             const trackId = data.ids.get(trackPath);
             const addedAt = (trackId && data.added && data.added[trackId]) || 0;
