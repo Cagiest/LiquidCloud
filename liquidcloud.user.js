@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.50
+// @version      8.51
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -6988,6 +6988,12 @@
             background-image: linear-gradient(90deg, #fff calc(var(--p, 100) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 100) * 1.12% + 16%));
         }
 
+        #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l,
+        .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l {
+            background-image: linear-gradient(90deg, var(--sc-accent) calc(var(--p, 0) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 0) * 1.12% + 16%)) !important;
+            filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sc-accent) 65%, transparent));
+        }
+
         #sc-lyrics .sc-ly-line:not(.sc-active) .sc-w,
         .sc-lyf-lyrics .sc-ly-line:not(.sc-active) .sc-w {
             filter: none;
@@ -11329,6 +11335,28 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     const invalidateLyricFit = () => { lyricFitVersion++; };
     window.addEventListener('resize', invalidateLyricFit);
     document.fonts?.addEventListener('loadingdone', invalidateLyricFit);
+    const titlePhraseHits = (words, title) => {
+        const normalize = (text) => String(text || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+        const phrase = String(title || '').replace(/[\u2010-\u2015-]/g, ' ').split(/\s+/).map(normalize).filter(Boolean);
+        if (!phrase.length) return new Set();
+        const groups = [];
+        let indices = [];
+        words.forEach((word, i) => {
+            indices.push(i);
+            if (!word.glue) {
+                groups.push({ text: normalize(indices.map(n => words[n].text).join('')), indices });
+                indices = [];
+            }
+        });
+        if (indices.length) groups.push({ text: normalize(indices.map(n => words[n].text).join('')), indices });
+        const hits = new Set();
+        for (let i = 0; i <= groups.length - phrase.length; i++) {
+            if (phrase.every((part, n) => groups[i + n].text === part))
+                for (let n = 0; n < phrase.length; n++) groups[i + n].indices.forEach(index => hits.add(index));
+        }
+        return hits;
+    };
     const fillLyrics = (target, content) => {
         const { box, plainOn } = target;
         visibleLyricScroll = null;
@@ -11344,10 +11372,12 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         visibleLyricScroll = scroll;
         scroll._lines = [];
         scroll.addEventListener('wheel', () => { lyrics.lastWheel = Date.now(); }, { passive: true });
+        const songTitle = cleanTitle(nowPlaying()?.title || '');
         content.lines.forEach((line) => {
             const el = document.createElement('div');
             el.className = 'sc-ly-line' + (line.right ? ' sc-ly-right' : '');
             if (content.synced && line.words && line.words.length) {
+                const titleHits = titlePhraseHits(line.words, songTitle);
                 // one span per word (or syllable) so each can light up as it is sung
                 el._words = [];
                 let holder = el;      // the lead line itself, or a backing-vocal block inside it
@@ -11363,6 +11393,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                     }
                     const span = document.createElement('span');
                     span.className = 'sc-w';
+                    if (titleHits.has(n)) span.classList.add('sc-title-hit');
                     // one inline span per letter, so each lights up and lifts in turn
                     const letters = Array.from(word.text || '').map((ch) => {
                         const l = document.createElement('span');
