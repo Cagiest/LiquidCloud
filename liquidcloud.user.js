@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.51
+// @version      8.52
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -185,6 +185,9 @@
     addStyle(`
         :root {
             --sc-accent: #e8344e; /* fallback; replaced by the playing song's colour (updateAccent) */
+            --sc-title-1: #ff9cbb;
+            --sc-title-2: #b9b5ff;
+            --sc-title-3: #ffe0a3;
         }
 
         /* registering the variable as a colour lets it fade instead of snapping when the song changes */
@@ -193,9 +196,12 @@
             inherits: true;
             initial-value: #e8344e;
         }
+        @property --sc-title-1 { syntax: '<color>'; inherits: true; initial-value: #ff9cbb; }
+        @property --sc-title-2 { syntax: '<color>'; inherits: true; initial-value: #b9b5ff; }
+        @property --sc-title-3 { syntax: '<color>'; inherits: true; initial-value: #ffe0a3; }
 
         html {
-            transition: --sc-accent 1.4s ease;
+            transition: --sc-accent 1.4s ease, --sc-title-1 1.4s ease, --sc-title-2 1.4s ease, --sc-title-3 1.4s ease;
         }
 
         /* Global SF Pro Normal Override */
@@ -6990,9 +6996,12 @@
 
         #sc-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l,
         .sc-lyf-lyrics .sc-ly-line.sc-active .sc-title-hit .sc-l {
-            background-image: linear-gradient(90deg, var(--sc-accent) calc(var(--p, 0) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 0) * 1.12% + 16%)) !important;
-            filter: drop-shadow(0 0 8px color-mix(in srgb, var(--sc-accent) 65%, transparent));
+            background-image: linear-gradient(90deg, var(--title-tone) calc(var(--p, 0) * 1.12%), rgba(255,255,255,.44) calc(var(--p, 0) * 1.12% + 16%)) !important;
+            filter: drop-shadow(0 0 5px color-mix(in srgb, var(--title-tone) 70%, transparent));
         }
+        .sc-title-tone-0 { --title-tone: color-mix(in srgb, var(--sc-title-1) 72%, white); }
+        .sc-title-tone-1 { --title-tone: color-mix(in srgb, var(--sc-title-2) 72%, white); }
+        .sc-title-tone-2 { --title-tone: color-mix(in srgb, var(--sc-title-3) 72%, white); }
 
         #sc-lyrics .sc-ly-line:not(.sc-active) .sc-w,
         .sc-lyf-lyrics .sc-ly-line:not(.sc-active) .sc-w {
@@ -11378,6 +11387,8 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             el.className = 'sc-ly-line' + (line.right ? ' sc-ly-right' : '');
             if (content.synced && line.words && line.words.length) {
                 const titleHits = titlePhraseHits(line.words, songTitle);
+                const titleLetterCount = line.words.reduce((count, word, i) => count + (titleHits.has(i) ? Array.from(word.text || '').length : 0), 0);
+                let titleLetterIndex = 0;
                 // one span per word (or syllable) so each can light up as it is sung
                 el._words = [];
                 let holder = el;      // the lead line itself, or a backing-vocal block inside it
@@ -11398,6 +11409,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                     const letters = Array.from(word.text || '').map((ch) => {
                         const l = document.createElement('span');
                         l.className = 'sc-l';
+                        if (titleHits.has(n)) l.classList.add(`sc-title-tone-${Math.min(2, Math.floor(3 * titleLetterIndex++ / Math.max(1, titleLetterCount)))}`);
                         l.textContent = ch;
                         span.appendChild(l);
                         return { el: l, shown: '' };
@@ -13270,6 +13282,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 }
                 const best = buckets.reduce((a, b) => (b.w > a.w ? b : a));
                 artPalette = paletteFrom(px);
+                artPalette.forEach((shade, i) => document.documentElement.style.setProperty(`--sc-title-${i + 1}`, shade));
                 let color;
                 if (total / (size * size) < 0.04 || best.w === 0) {
                     color = 'hsl(0, 0%, 60%)'; // black-and-white artwork: neutral accent
