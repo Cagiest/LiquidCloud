@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.62
+// @version      8.63
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -91,9 +91,12 @@
     const mixerDefaults = { bass: 0, wet: 0, speed: 1, boosted: false };
     let mixerValues = { ...mixerDefaults };
     try { mixerValues = { ...mixerValues, ...JSON.parse(localStorage.getItem('lc-mixer') || '{}') }; } catch (e) {}
-    mixerValues.bass = Math.max(-12, Math.min(12, Number(mixerValues.bass) || 0));
-    mixerValues.wet = Math.max(0, Math.min(100, Number(mixerValues.wet) || 0));
-    mixerValues.speed = Math.max(0.5, Math.min(2, Number(mixerValues.speed) || 1));
+    // Sliders keep their convenient range; typed values can exceed it.
+    const mixerLimits = { bass: [-24, 24], wet: [0, 200], speed: [0.1, 4] };
+    const limitMixer = (key, value) => Math.max(mixerLimits[key][0], Math.min(mixerLimits[key][1], value));
+    mixerValues.bass = limitMixer('bass', Number(mixerValues.bass) || 0);
+    mixerValues.wet = limitMixer('wet', Number(mixerValues.wet) || 0);
+    mixerValues.speed = limitMixer('speed', Number(mixerValues.speed) || 1);
     mixerValues.boosted = mixerValues.boosted === true;
     const mixerGraphs = new Set();
     let mixerMedia = null;
@@ -13631,9 +13634,9 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         panel.setAttribute('aria-label', 'Audio mixer');
         panel.innerHTML = `<div class="lc-mixer-head"><h2>Audio mixer</h2><button class="lc-mixer-close" type="button" aria-label="Close mixer">×</button></div>
             <p class="lc-mixer-subtitle">Shape the sound while you listen</p>
-            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-bass">Bass</label><span class="lc-mixer-value"><input type="number" data-number="bass" aria-label="Bass in decibels" min="-12" max="12" step="0.01"> dB</span></div><input id="lc-mixer-bass" type="range" data-mixer="bass" min="-12" max="12" step="0.01"></div>
-            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-wet">Reverb</label><span class="lc-mixer-value"><input type="number" data-number="wet" aria-label="Reverb percent" min="0" max="100" step="1"> %</span></div><input id="lc-mixer-wet" type="range" data-mixer="wet" min="0" max="100" step="1"></div>
-            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-speed">Speed</label><span class="lc-mixer-value"><input type="number" data-number="speed" aria-label="Playback speed" min="0.5" max="2" step="0.01"> ×</span></div><input id="lc-mixer-speed" type="range" data-mixer="speed" min="0.5" max="2" step="0.01"></div>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-bass">Bass</label><span class="lc-mixer-value"><input type="number" data-number="bass" aria-label="Bass in decibels" min="-24" max="24" step="0.01"> dB</span></div><input id="lc-mixer-bass" type="range" data-mixer="bass" min="-12" max="12" step="0.01"></div>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-wet">Reverb</label><span class="lc-mixer-value"><input type="number" data-number="wet" aria-label="Reverb percent" min="0" max="200" step="1"> %</span></div><input id="lc-mixer-wet" type="range" data-mixer="wet" min="0" max="100" step="1"></div>
+            <div class="lc-mixer-row"><div class="lc-mixer-label"><label for="lc-mixer-speed">Speed</label><span class="lc-mixer-value"><input type="number" data-number="speed" aria-label="Playback speed" min="0.1" max="4" step="0.01"> ×</span></div><input id="lc-mixer-speed" type="range" data-mixer="speed" min="0.5" max="2" step="0.01"></div>
             <div class="lc-mixer-presets"><button class="lc-mixer-preset" type="button" aria-pressed="false">Bass boosted</button><button class="lc-mixer-reset" type="button">Reset</button></div>
             <div class="lc-mixer-foot"><span class="lc-mixer-status"></span></div>
             <p class="lc-mixer-note">Bass boosted adds compression to tame peaks.</p>`;
@@ -13643,7 +13646,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
                 const slider = panel.querySelector(`[data-mixer="${key}"]`);
                 const number = panel.querySelector(`[data-number="${key}"]`);
                 slider.value = mixerValues[key];
-                slider.style.setProperty('--lc-fill', `${(mixerValues[key] - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100}%`);
+                slider.style.setProperty('--lc-fill', `${Math.max(0, Math.min(100, (mixerValues[key] - Number(slider.min)) / (Number(slider.max) - Number(slider.min)) * 100))}%`);
                 number.value = key === 'speed' ? Number(mixerValues[key]).toFixed(2) : mixerValues[key];
             }
             panel.querySelector('.lc-mixer-preset').setAttribute('aria-pressed', String(mixerValues.boosted));
@@ -13658,8 +13661,7 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
             const commit = () => {
                 const value = Number(input.value);
                 if (input.value.trim() && Number.isFinite(value)) {
-                    const min = Number(input.min), max = Number(input.max);
-                    const clamped = Math.max(min, Math.min(max, value));
+                    const clamped = limitMixer(input.dataset.number, value);
                     mixerValues[input.dataset.number] = input.dataset.number === 'wet' ? Math.round(clamped) : Math.round(clamped * 100) / 100;
                     saveMixer();
                 }
