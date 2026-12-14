@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.66
+// @version      8.67
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -13506,12 +13506,16 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
         if (level > 0 && document.querySelector('.playControls .volume.muted')) {
             document.querySelector('.playControls .volume__button')?.click();
         }
-        const rect = native.getBoundingClientRect();
+        const track = native.querySelector('.volume__sliderBackground');
+        if (!track) return;
+        const rect = track.getBoundingClientRect();
+        if (!rect.height) return;
         const before = native.getAttribute('aria-valuenow');
         setTimeout(() => appLog(`volume: set ${level.toFixed(2)}, control at ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}, was ${before}, now ${native.getAttribute('aria-valuenow')}`), 50);
-        // MouseEvent.clientY is viewport-relative. The old hard-coded 120px
-        // range and added scrollY no longer matched the 100px native wrapper.
-        const y = rect.bottom - Math.max(1, rect.height - 2) * Math.min(1, Math.max(0, level)) - 1;
+        // SoundCloud maps mouse positions against its 120px inner track, which
+        // extends above our hidden 100px wrapper. The 4px offset matches its
+        // handle center. Using the wrapper made a 50% drag settle at ~34%.
+        const y = rect.bottom + 4 - rect.height * Math.min(1, Math.max(0, level));
         const x = rect.left + rect.width / 2;
         const fire = (el, type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons: 1 }));
         fire(native, 'mousedown');
