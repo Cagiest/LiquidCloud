@@ -5,7 +5,7 @@ A Spotify-style look for [SoundCloud](https://soundcloud.com): a grid player bar
 ## Userscript (any browser)
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
-2. Open **[LiquidCloud 8.69](https://raw.githubusercontent.com/Cagiest/LiquidCloud/c80eaa47e060bafe22702d6fa31e456dbc6910df/liquidcloud.user.js)** and press **Install**.
+2. Open **[LiquidCloud 8.70](https://raw.githubusercontent.com/Cagiest/LiquidCloud/0a772008f995dcf47fda6b1ad0715e15770bde48/liquidcloud.user.js)** and press **Install**.
 3. Open soundcloud.com.
 
 Updates come through Tampermonkey the usual way: it checks this repository for a newer version (once a day by
