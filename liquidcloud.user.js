@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.70
+// @version      8.71
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9092,6 +9092,24 @@
         #lc-pane-grip { position:fixed; right:calc(var(--lc-pane) + var(--lc-gap)); top:var(--lc-shell-top);
             bottom:12px; width:var(--lc-gap); z-index:10005; cursor:col-resize; touch-action:none; }
         #lc-pane-grip:is(:hover,:focus-visible)::after { content:''; position:absolute; inset:8px 4px; background:#ffffff59; border-radius:2px; }
+        /* Keep the center usable when both side panels are open in a window. */
+        @media (max-width:1500px) {
+            html:not(.sc-phone) body[data-lc-split]:has(#lc-left-bar.expanded) {
+                --lc-rail:min(var(--lc-library-request,24vw), 22vw, 280px);
+            }
+            html:not(.sc-phone) body[data-lc-split] {
+                --lc-pane:min(var(--lc-requested-pane,400px), 24vw, 300px);
+            }
+            body.sc-artist .profileHeaderInfo { gap:18px !important; }
+            body.sc-artist .profileHeaderInfo__avatar,
+            body.sc-artist .profileHeaderInfo__avatar .image,
+            body.sc-artist .profileHeaderInfo__avatar span.sc-artwork {
+                width:clamp(104px,12vw,160px) !important;
+                height:clamp(104px,12vw,160px) !important;
+            }
+            body.sc-artist .profileHeaderInfo__userName { font-size:clamp(38px,4vw,64px) !important; }
+            body.sc-artist .l-user-hero { padding-top:32px !important; }
+        }
         @media (max-width:900px) {
             html:not(.sc-phone) body[data-lc-split] { --lc-main-right:var(--lc-gap); }
             #lc-pane-grip { display:none; }
