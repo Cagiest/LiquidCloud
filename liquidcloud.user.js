@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.67
+// @version      8.68
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -13202,7 +13202,10 @@ ${i}`:i),t.compileShader(r),!t.getShaderParameter(r,t.COMPILE_STATUS)){const s=t
     const syncDesktopLyrics = () => {
         if (desktopLyrics.busy || Date.now() < desktopLyrics.next ) return;
         const np = nowPlaying();
-        const content = np && np.title ? lyricsShown : 'Play something to see its lyrics';
+        // SoundCloud updates its player badge before the lyric lookup runs. Do not
+        // send the previous track's lyric object with the new track's metadata.
+        const currentSong = np && np.title && lyrics.key.startsWith(`${np.artist}|${np.title}|`);
+        const content = np && np.title ? (currentSong ? lyricsShown : 'Looking for lyrics…') : 'Play something to see its lyrics';
         if (content !== desktopLyrics.sent) {
             desktopLyrics.sent = content;
             desktopLyrics.ver = `${desktopLyrics.session}:${++desktopLyrics.count}`;
