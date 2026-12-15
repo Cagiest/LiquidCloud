@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.68
+// @version      8.69
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -2691,6 +2691,12 @@
             padding: 0 24px !important;
             border: none !important;
             box-sizing: border-box !important;
+        }
+
+        /* On a first visit the artist API is still loading after SoundCloud mounts
+           its native Spotlight. Keep that interim layout out of view. */
+        body.sc-artist.sc-artist-loading .l-user-main {
+            visibility: hidden !important;
         }
 
         body.sc-tiles .userMain__content ul.soundList,
@@ -9589,6 +9595,7 @@
 
     /* ---------- Artist page ---------- */
     const artistCache = new Map(); // permalink -> { user, top, related } (or a pending promise)
+    let pendingArtistRender = null;
 
     const loadArtist = (permalink) => {
         if (!artistCache.has(permalink)) {
@@ -9683,7 +9690,10 @@
         document.body.classList.toggle('sc-artist', isProfile);
         document.body.classList.toggle('sc-artist-home', isProfile && !tab);
         document.body.classList.toggle('sc-tiles', isProfile);
-        if (!isProfile) return;
+        if (!isProfile) {
+            document.body.classList.remove('sc-artist-loading');
+            return;
+        }
 
         const permalink = parts[0];
 
@@ -9714,9 +9724,19 @@
 
         const data = loadArtist(permalink);
         if (!data || typeof data.then === 'function') {
-            if (data) data.then(() => { if (location.pathname.split('/').filter(Boolean)[0] === permalink) updateArtistPage(); });
+            document.body.classList.toggle('sc-artist-loading', !!data);
+            if (data && pendingArtistRender !== data) {
+                pendingArtistRender = data;
+                data.then((result) => {
+                    if (pendingArtistRender === data) pendingArtistRender = null;
+                    if (location.pathname.split('/').filter(Boolean)[0] !== permalink) return;
+                    if (result) updateArtistPage();
+                    else document.body.classList.remove('sc-artist-loading');
+                });
+            }
             return;
         }
+        document.body.classList.remove('sc-artist-loading');
 
         // drop tabs that would open an empty list (never the one you are on)
         document.querySelectorAll('.profileTabs .g-tabs-item').forEach((item) => {
