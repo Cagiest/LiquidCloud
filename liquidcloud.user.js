@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LiquidCloud
 // @namespace    http://tampermonkey.net/
-// @version      8.69
+// @version      8.70
 // @homepageURL  https://github.com/Cagiest/LiquidCloud
 // @supportURL   https://github.com/Cagiest/LiquidCloud/issues
 // @updateURL    https://raw.githubusercontent.com/Cagiest/LiquidCloud/main/liquidcloud.user.js
@@ -9682,9 +9682,11 @@
 
     const updateArtistPage = () => {
         if (navFrozen) return;
-        const hero = document.querySelector('.l-user-hero .profileHeader');
+        // SoundCloud no longer consistently wraps the profile header in
+        // .l-user-hero on a first visit. The header itself identifies the page.
+        const hero = document.querySelector('.profileHeader');
         const parts = location.pathname.split('/').filter(Boolean);
-        const isProfile = !!hero && parts.length >= 1;
+        const isProfile = !!hero && parts.length >= 1 && parts.length <= 2;
         const tab = parts[1] || '';
 
         document.body.classList.toggle('sc-artist', isProfile);
